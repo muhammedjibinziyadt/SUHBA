@@ -2,17 +2,61 @@
 'use client';
 
 import { useState } from 'react';
-import { LogOut, Activity, Megaphone, Image as ImageIcon, Home as HomeIcon, Users, Award, Inbox } from 'lucide-react';
+import {
+    Activity,
+    BarChart3,
+    Bell,
+    BookOpen,
+    Building2,
+    FileCheck,
+    Home as HomeIcon,
+    Image as ImageIcon,
+    Inbox,
+    LogOut,
+    Megaphone,
+    UserCog,
+    Users,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AnnouncementManager from '@/components/admin/AnnouncementManager';
 import BannerManager from '@/components/admin/BannerManager';
 import CoreMemberManager from '@/components/admin/CoreMemberManager';
-import SubWingLeaderManager from '@/components/admin/SubWingLeaderManager';
 import SubmissionsManager from '@/components/admin/SubmissionsManager';
+import IssueBuilderManager from '@/components/portal/IssueBuilderManager';
+import EditorialQueueManager from '@/components/portal/EditorialQueueManager';
+import DarsManager from '@/components/portal/DarsManager';
+import UserManager from '@/components/portal/UserManager';
+import AnalyticsPanel from '@/components/portal/AnalyticsPanel';
+import NotificationsPanel from '@/components/portal/NotificationsPanel';
+
+type AdminTab =
+    | 'announcements'
+    | 'banners'
+    | 'core'
+    | 'submissions'
+    | 'issues'
+    | 'articles'
+    | 'dars'
+    | 'users'
+    | 'analytics'
+    | 'notifications';
+
+const ADMIN_TABS: Array<{ id: AdminTab; label: string; icon: typeof Megaphone }> = [
+    { id: 'announcements', label: 'Announcements', icon: Megaphone },
+    { id: 'banners', label: 'Banners', icon: ImageIcon },
+    { id: 'core', label: 'Core Committee', icon: Users },
+    { id: 'submissions', label: 'Submissions', icon: Inbox },
+    { id: 'issues', label: 'Issues & Builder', icon: BookOpen },
+    { id: 'articles', label: 'Articles', icon: FileCheck },
+    { id: 'dars', label: 'Dars', icon: Building2 },
+    { id: 'users', label: 'Users', icon: UserCog },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+];
 
 export default function AdminDashboard() {
-    const [activeTab, setActiveTab] = useState<'announcements' | 'banners' | 'core' | 'subwings' | 'submissions'>('announcements');
+    const [activeTab, setActiveTab] = useState<AdminTab>('announcements');
     const router = useRouter();
 
     const handleLogout = async () => {
@@ -37,57 +81,25 @@ export default function AdminDashboard() {
                         <Link href="/" className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
                             <HomeIcon className="w-4 h-4" /> Home
                         </Link>
-                        <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800 flex-wrap">
-                            <button
-                                onClick={() => setActiveTab('announcements')}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-all ${activeTab === 'announcements'
-                                    ? 'bg-slate-800 text-white shadow-lg'
-                                    : 'text-slate-500 hover:text-slate-300'
-                                    }`}
-                            >
-                                <Megaphone className="w-4 h-4" />
-                                Announcements
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('banners')}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-all ${activeTab === 'banners'
-                                    ? 'bg-slate-800 text-white shadow-lg'
-                                    : 'text-slate-500 hover:text-slate-300'
-                                    }`}
-                            >
-                                <ImageIcon className="w-4 h-4" />
-                                Banners
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('core')}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-all ${activeTab === 'core'
-                                    ? 'bg-slate-800 text-white shadow-lg'
-                                    : 'text-slate-500 hover:text-slate-300'
-                                    }`}
-                            >
-                                <Users className="w-4 h-4" />
-                                Core Committee
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('subwings')}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-all ${activeTab === 'subwings'
-                                    ? 'bg-slate-800 text-white shadow-lg'
-                                    : 'text-slate-500 hover:text-slate-300'
-                                    }`}
-                            >
-                                <Award className="w-4 h-4" />
-                                Sub-Wings
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('submissions')}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-all ${activeTab === 'submissions'
-                                    ? 'bg-slate-800 text-white shadow-lg'
-                                    : 'text-slate-500 hover:text-slate-300'
-                                    }`}
-                            >
-                                <Inbox className="w-4 h-4" />
-                                Submissions
-                            </button>
+                        <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800 flex-wrap gap-1">
+                            {ADMIN_TABS.map((tab) => {
+                                const Icon = tab.icon;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-all ${
+                                            activeTab === tab.id
+                                                ? 'bg-slate-800 text-white shadow-lg'
+                                                : 'text-slate-500 hover:text-slate-300'
+                                        }`}
+                                    >
+                                        <Icon className="w-4 h-4" />
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
                         </div>
                         <button onClick={handleLogout} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
                             <LogOut className="w-4 h-4" /> Logout
@@ -100,8 +112,13 @@ export default function AdminDashboard() {
                 {activeTab === 'announcements' && <AnnouncementManager />}
                 {activeTab === 'banners' && <BannerManager />}
                 {activeTab === 'core' && <CoreMemberManager />}
-                {activeTab === 'subwings' && <SubWingLeaderManager />}
                 {activeTab === 'submissions' && <SubmissionsManager />}
+                {activeTab === 'issues' && <IssueBuilderManager />}
+                {activeTab === 'articles' && <EditorialQueueManager mode="editorial" />}
+                {activeTab === 'dars' && <DarsManager mode="admin" />}
+                {activeTab === 'users' && <UserManager mode="admin" />}
+                {activeTab === 'analytics' && <AnalyticsPanel />}
+                {activeTab === 'notifications' && <NotificationsPanel />}
             </main>
         </div>
     );

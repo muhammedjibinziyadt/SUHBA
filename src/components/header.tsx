@@ -9,13 +9,14 @@ import { DATA } from '@/data/links';
 import { ArrowRight } from 'lucide-react';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useAnnouncement } from '@/lib/providers/announcement-provider';
+import { isPortalPath } from '@/lib/portal-routes';
 
 export default function Header() {
     const [isScrolled, setIsScrolled] = useState(false);
     const pathname = usePathname();
     const { isVisible, height } = useAnnouncement();
     const [topOffset, setTopOffset] = useState(0);
-    const isAdminRoute = pathname?.startsWith('/admin') ?? false;
+    const isAdminRoute = isPortalPath(pathname);
 
     useEffect(() => {
         if (isAdminRoute) return;

@@ -12,10 +12,11 @@ import { DATA } from "@/data/links";
 import { cn } from "@/app/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isPortalPath } from "@/lib/portal-routes";
 
 export default function Navbar() {
   const pathname = usePathname();
-  if (pathname?.startsWith('/admin')) return null;
+  if (isPortalPath(pathname)) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto mb-6 flex origin-bottom h-full max-h-14 md:hidden">

@@ -4,12 +4,13 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Facebook, Instagram, Youtube, Mail, Phone, MapPin, MessageCircle, Heart } from 'lucide-react'
 import { usePathname } from 'next/navigation'
+import { isPortalPath } from '@/lib/portal-routes'
 
 export default function Footer() {
     const pathname = usePathname();
     const currentYear = new Date().getFullYear();
 
-    if (pathname?.startsWith('/admin')) return null;
+    if (isPortalPath(pathname)) return null;
 
     return (
         <footer className="bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 pt-16 pb-8">
@@ -65,7 +66,7 @@ export default function Footer() {
                                 {[
                                     { label: "ഹോം", href: "/" },
                                     { label: "കോർ കമ്മിറ്റി", href: "/core" },
-                                    { label: "സബ് വിംഗുകൾ", href: "/subwing" },
+                                    { label: "ദർസ്", href: "/dars" },
                                     { label: "ബന്ധപ്പെടുക", href: "/contact" }
                                 ].map((item, i) => (
                                     <li key={i}>
@@ -80,10 +81,10 @@ export default function Footer() {
                             <h4 className="font-bold text-slate-900 dark:text-white mb-6">വിവരങ്ങൾ</h4>
                             <ul className="space-y-3">
                                 {[
-                                    { label: "ബ്ലോഗ്", href: "#" },
-                                    { label: "പരിപാടികൾ", href: "#" },
-                                    { label: "ഗാലറി", href: "#" },
-                                    { label: "സംഭാവന", href: "#" }
+                                    { label: "ഡിജിറ്റൽ മാഗസിൻ", href: "/magazine" },
+                                    { label: "പ്രീ-ബുക്കിംഗ്", href: "/prebook" },
+                                    { label: "പോർട്ടൽ ലോഗിൻ", href: "/portal/login" },
+                                    { label: "ബന്ധപ്പെടുക", href: "/contact" }
                                 ].map((item, i) => (
                                     <li key={i}>
                                         <Link href={item.href} className="text-sm text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-500 transition-colors">

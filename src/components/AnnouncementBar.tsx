@@ -6,6 +6,7 @@ import { X, ExternalLink } from 'lucide-react';
 import axios from 'axios';
 import { useAnnouncement } from '@/lib/providers/announcement-provider';
 import { usePathname } from 'next/navigation';
+import { isPortalPath } from '@/lib/portal-routes';
 
 interface Announcement {
     _id: string;
@@ -20,7 +21,7 @@ const AnnouncementBar = () => {
     const [loading, setLoading] = useState(true);
     const { isVisible, setIsVisible } = useAnnouncement();
     const pathname = usePathname();
-    const isAdminRoute = pathname?.startsWith('/admin') ?? false;
+    const isAdminRoute = isPortalPath(pathname);
 
     useEffect(() => {
         if (isAdminRoute) {

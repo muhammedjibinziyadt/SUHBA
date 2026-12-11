@@ -61,7 +61,7 @@ export default function NotFound() {
           <div className="flex flex-wrap gap-3 justify-center">
             {[
               { href: '/core', label: 'കോർ കമ്മിറ്റി' },
-              { href: '/subwing', label: 'സബ് വിംഗുകൾ' },
+              { href: '/dars', label: 'ദർസ്' },
               { href: '/contact', label: 'ബന്ധപ്പെടുക' },
             ].map((link) => (
               <Link

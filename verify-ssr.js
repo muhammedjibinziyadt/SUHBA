@@ -12,7 +12,7 @@ console.log('\n🔍 Verifying SSR Configuration...\n');
 // Configuration
 const PORT = 3000;
 const HOST = 'localhost';
-const ROUTES = ['/', '/contact', '/core', '/subwing'];
+const ROUTES = ['/', '/contact', '/core', '/dars'];
 
 function checkSSR(path) {
   return new Promise((resolve, reject) => {

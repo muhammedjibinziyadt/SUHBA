@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
+import { requireRole } from '@/lib/auth';
 
 const MAX_FILE_SIZE = 4.5 * 1024 * 1024; // 4.5 MB
 const ALLOWED_MIME_TYPES = new Set([
@@ -22,8 +22,8 @@ function sanitizePublicId(rawName: string): string {
 }
 
 export async function POST(req: Request) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await requireRole(['admin', 'editor', 'coordinator', 'student']);
+    if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

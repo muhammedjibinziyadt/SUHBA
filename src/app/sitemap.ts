@@ -1,34 +1,65 @@
-import { MetadataRoute } from 'next'
+import { MetadataRoute } from 'next';
+import { getPublishedArticles, getPublishedIssues } from '@/lib/public-magazine-data';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://noorululama.org'
-  const currentDate = new Date()
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://noorululama.org';
+    const currentDate = new Date();
 
-  return [
-    {
-      url: baseUrl,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/core`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/subwing`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-  ]
+    const staticEntries: MetadataRoute.Sitemap = [
+        {
+            url: baseUrl,
+            lastModified: currentDate,
+            changeFrequency: 'daily',
+            priority: 1.0,
+        },
+        {
+            url: `${baseUrl}/magazine`,
+            lastModified: currentDate,
+            changeFrequency: 'daily',
+            priority: 0.95,
+        },
+        {
+            url: `${baseUrl}/contact`,
+            lastModified: currentDate,
+            changeFrequency: 'monthly',
+            priority: 0.8,
+        },
+        {
+            url: `${baseUrl}/core`,
+            lastModified: currentDate,
+            changeFrequency: 'monthly',
+            priority: 0.9,
+        },
+        {
+            url: `${baseUrl}/dars`,
+            lastModified: currentDate,
+            changeFrequency: 'weekly',
+            priority: 0.9,
+        },
+    ];
+
+    try {
+        const [issues, articles] = await Promise.all([
+            getPublishedIssues(),
+            getPublishedArticles(100),
+        ]);
+
+        const issueEntries: MetadataRoute.Sitemap = issues.map((issue) => ({
+            url: `${baseUrl}/magazine/${issue.slug}`,
+            lastModified: issue.publishedAt ? new Date(issue.publishedAt) : currentDate,
+            changeFrequency: 'monthly',
+            priority: 0.85,
+        }));
+
+        const articleEntries: MetadataRoute.Sitemap = articles.map((article) => ({
+            url: `${baseUrl}/read/${article.slug}`,
+            lastModified: article.publishedAt ? new Date(article.publishedAt) : currentDate,
+            changeFrequency: 'monthly',
+            priority: 0.8,
+        }));
+
+        return [...staticEntries, ...issueEntries, ...articleEntries];
+    } catch {
+        return staticEntries;
+    }
 }
-

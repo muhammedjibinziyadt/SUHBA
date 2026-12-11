@@ -18,9 +18,9 @@ const stats = [
     icon: Calendar
   },
   {
-    label: "സബ് വിംഗുകൾ",
+    label: "ദർസുകൾ",
     value: "15+",
-    desc: "പ്രത്യേക വിഭാഗങ്ങൾ",
+    desc: "സുഫ്ഫ ദർസ് കേന്ദ്രങ്ങൾ",
     icon: BookOpen
   },
   {

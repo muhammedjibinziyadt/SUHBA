@@ -1,11 +1,11 @@
 import { Icons } from "@/components/icons";
-import { HomeIcon, ContactIcon, GitForkIcon, UserStarIcon } from "lucide-react";
+import { HomeIcon, ContactIcon, BookOpen, UserStarIcon } from "lucide-react";
 
 export const DATA = {
   navbar: [
     { href: "/", icon: HomeIcon, label: "Home" },
     { href: "/core", icon: UserStarIcon, label: "Core" },
-    { href: "/subwing", icon: GitForkIcon, label: "Subwings" },
+    { href: "/dars", icon: BookOpen, label: "Dars" },
     { href: "/contact", icon: ContactIcon, label: "Contact Us" },
   ],
   contact: {
