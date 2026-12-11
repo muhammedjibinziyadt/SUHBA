@@ -1,0 +1,69 @@
+import { NextResponse } from 'next/server';
+import { verifyAuth } from '@/lib/auth';
+import dbConnect from '@/lib/db';
+import { Announcement } from '@/lib/models';
+import { cleanString, sanitizeUrl } from '@/lib/validation';
+
+export async function GET(req: Request) {
+    try {
+        const { searchParams } = new URL(req.url);
+        const showAll = searchParams.get('all') === 'true';
+
+        if (showAll) {
+            const isAuthenticated = await verifyAuth();
+            if (!isAuthenticated) {
+                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+            }
+        }
+
+        await dbConnect();
+        const query = showAll ? {} : { isActive: true };
+        const announcements = await Announcement.find(query)
+            .sort({ priority: -1, createdAt: -1 })
+            .lean();
+
+        return NextResponse.json({ success: true, data: announcements });
+    } catch (error) {
+        console.error('Error fetching announcements:', error);
+        return NextResponse.json({ success: false, error: 'Failed to fetch announcements' }, { status: 500 });
+    }
+}
+
+export async function POST(req: Request) {
+    const isAuthenticated = await verifyAuth();
+    if (!isAuthenticated) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    try {
+        await dbConnect();
+        const body = await req.json();
+
+        const text = cleanString(body?.text, 500);
+        if (!text) {
+            return NextResponse.json({ success: false, error: 'Announcement text is required' }, { status: 400 });
+        }
+
+        const linkCheck = sanitizeUrl(body?.link, true);
+        if (!linkCheck.valid) {
+            return NextResponse.json({ success: false, error: 'Invalid link URL' }, { status: 400 });
+        }
+
+        const label = cleanString(body?.label, 30) || 'New';
+        const priority = typeof body?.priority === 'number' && Number.isFinite(body.priority) ? body.priority : 0;
+
+        const newAnnouncement = await Announcement.create({
+            text,
+            link: linkCheck.value || undefined,
+            label,
+            priority,
+            isActive: true,
+            createdAt: new Date(),
+        });
+
+        return NextResponse.json({ success: true, data: newAnnouncement }, { status: 201 });
+    } catch (error) {
+        console.error('Error creating announcement:', error);
+        return NextResponse.json({ success: false, error: 'Failed to create announcement' }, { status: 400 });
+    }
+}

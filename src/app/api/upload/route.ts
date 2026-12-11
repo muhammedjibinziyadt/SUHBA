@@ -1,0 +1,139 @@
+import crypto from 'crypto';
+import { NextResponse } from 'next/server';
+import { verifyAuth } from '@/lib/auth';
+
+const MAX_FILE_SIZE = 4.5 * 1024 * 1024; // 4.5 MB
+const ALLOWED_MIME_TYPES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+]);
+
+function sanitizePublicId(rawName: string): string {
+    const baseName = rawName.split(/[\\/]/).pop() || 'upload';
+    const withoutExt = baseName.replace(/\.[^.]+$/, '');
+    const cleaned = withoutExt
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+
+    return `${Date.now()}-${cleaned || 'image'}`;
+}
+
+export async function POST(req: Request) {
+    const isAuthenticated = await verifyAuth();
+    if (!isAuthenticated) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+    const folder = process.env.CLOUDINARY_UPLOAD_FOLDER?.trim() || 'suhba';
+
+    if (!cloudName || !apiKey || !apiSecret) {
+        console.error('Cloudinary environment variables are missing');
+        return NextResponse.json(
+            {
+                success: false,
+                error: 'Server configuration error: Cloudinary credentials missing',
+            },
+            { status: 500 }
+        );
+    }
+
+    try {
+        const contentType = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (!ALLOWED_MIME_TYPES.has(contentType)) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Invalid file type. Only JPEG, PNG, WebP, and GIF images are allowed.',
+                },
+                { status: 400 }
+            );
+        }
+
+        if (!req.body) {
+            return NextResponse.json({ success: false, error: 'No file data received' }, { status: 400 });
+        }
+
+        const fileBuffer = await req.arrayBuffer();
+        if (fileBuffer.byteLength === 0) {
+            return NextResponse.json({ success: false, error: 'Empty file received' }, { status: 400 });
+        }
+        if (fileBuffer.byteLength > MAX_FILE_SIZE) {
+            return NextResponse.json(
+                { success: false, error: 'File too large. Maximum size is 4.5MB.' },
+                { status: 413 }
+            );
+        }
+
+        const { searchParams } = new URL(req.url);
+        const filename = searchParams.get('filename') || `image-${Date.now()}`;
+        const publicId = sanitizePublicId(filename);
+        const timestamp = Math.floor(Date.now() / 1000).toString();
+
+        const signedParams: Record<string, string> = {
+            folder,
+            public_id: publicId,
+            timestamp,
+        };
+
+        const stringToSign = Object.keys(signedParams)
+            .sort()
+            .map((key) => `${key}=${signedParams[key]}`)
+            .join('&');
+
+        const signature = crypto
+            .createHash('sha1')
+            .update(`${stringToSign}${apiSecret}`)
+            .digest('hex');
+
+        const formData = new FormData();
+        formData.append('file', new Blob([fileBuffer], { type: contentType }), filename);
+        formData.append('api_key', apiKey);
+        formData.append('timestamp', timestamp);
+        formData.append('folder', folder);
+        formData.append('public_id', publicId);
+        formData.append('signature', signature);
+
+        const uploadResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+            {
+                method: 'POST',
+                body: formData,
+            }
+        );
+
+        const result = await uploadResponse.json();
+
+        if (!uploadResponse.ok || !result.secure_url) {
+            console.error('Cloudinary Upload error:', result);
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: `Upload failed: ${result.error?.message || 'Cloudinary upload failed'}`,
+                },
+                { status: uploadResponse.status >= 400 ? uploadResponse.status : 500 }
+            );
+        }
+
+        return NextResponse.json({
+            success: true,
+            url: result.secure_url,
+            publicId: result.public_id,
+        });
+    } catch (error: unknown) {
+        console.error('Cloudinary Upload error:', error);
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        return NextResponse.json(
+            {
+                success: false,
+                error: `Upload failed: ${message}`,
+            },
+            { status: 500 }
+        );
+    }
+}
