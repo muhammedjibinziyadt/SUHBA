@@ -1,4 +1,5 @@
 import React from 'react';
+import { SITE_HOST } from '@/lib/site-config';
 
 export interface PrebookReceiptProps {
     receiptRef: React.RefObject<HTMLDivElement | null>;
@@ -229,9 +230,9 @@ export default function PrebookReceipt({
                         color: '#94a3b8',
                     }}
                 >
-                    <p style={{ margin: 0 }}>Thank you for supporting Al-Muneer.</p>
+                    <p style={{ margin: 0 }}>Thank you for supporting AL Jawahir.</p>
                     <p style={{ margin: '4px 0 0 0', fontFamily: 'monospace', fontSize: '12px', opacity: 0.5 }}>
-                        Generated via noorululama.org
+                        Generated via {SITE_HOST}
                     </p>
                 </div>
             </div>

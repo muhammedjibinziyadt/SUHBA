@@ -3,13 +3,13 @@ import { Outfit, Playfair_Display, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Navbar from "@/components/navbar";
 import NeonCursor from "@/components/NeonCursor";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import Footer from "@/components/ui/footer";
 import AnnouncementBar from '@/components/AnnouncementBar';
 import Header from "@/components/header";
 import { organizationSchema, websiteSchema } from "@/lib/structured-data";
+import { SITE_URL } from "@/lib/site-config";
 import { Suspense } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AnnouncementProvider } from "@/lib/providers/announcement-provider";
@@ -53,7 +53,7 @@ const mluRenuka = localFont({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://noorululama.org';
+const siteUrl = SITE_URL;
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
   description: "SUHBA at Jamia Nooriyya Arabiyya Pattikkad - Empowering students through Islamic education, cultural heritage, and community service since 1985.",
   keywords: [
     "SUHBA",
-    "Noorul Ulama",
+    "SUHBA Dars",
     "Jamia Nooriyya Arabiyya",
     "Islamic Education",
     "Pattikkad",
@@ -114,7 +114,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "SUHBA - Islamic Excellence & Education",
     description: "Empowering students through Islamic knowledge and community service",
-    creator: "@noorululama",
+    creator: "@suhba",
   },
   robots: {
     index: true,
@@ -196,7 +196,6 @@ export default function RootLayout({
               <Header />
               {children}
               <Footer />
-              <Navbar />
             </AnnouncementProvider>
           </TooltipProvider>
         </ThemeProvider>

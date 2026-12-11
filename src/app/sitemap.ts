@@ -1,8 +1,9 @@
 import { MetadataRoute } from 'next';
 import { getPublishedArticles, getPublishedIssues } from '@/lib/public-magazine-data';
+import { SITE_URL } from '@/lib/site-config';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://noorululama.org';
+    const baseUrl = SITE_URL;
     const currentDate = new Date();
 
     const staticEntries: MetadataRoute.Sitemap = [

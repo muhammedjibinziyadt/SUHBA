@@ -1,8 +1,9 @@
 import { Metadata } from "next";
 import { ReactNode } from "react";
 import { breadcrumbSchema } from "@/lib/structured-data";
+import { SITE_URL } from "@/lib/site-config";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://noorululama.org';
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   title: "Core Committee",

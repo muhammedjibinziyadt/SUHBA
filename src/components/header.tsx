@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/app/lib/utils';
 import { DATA } from '@/data/links';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useAnnouncement } from '@/lib/providers/announcement-provider';
 import { isPortalPath } from '@/lib/portal-routes';
@@ -16,6 +16,7 @@ export default function Header() {
     const pathname = usePathname();
     const { isVisible, height } = useAnnouncement();
     const [topOffset, setTopOffset] = useState(0);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const isAdminRoute = isPortalPath(pathname);
 
     useEffect(() => {
@@ -108,8 +109,71 @@ export default function Header() {
                     </Link>
 
                     <ModeToggle />
+
+                    <button
+                        type="button"
+                        onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                        aria-label="Toggle navigation menu"
+                        aria-expanded={isMobileMenuOpen}
+                        className="md:hidden p-2 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                        {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                    </button>
                 </div>
             </div>
+
+            {isMobileMenuOpen && (
+                <div className="md:hidden mx-auto max-w-7xl mt-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-200/70 dark:border-slate-800 p-4 shadow-2xl">
+                    <nav className="flex flex-col gap-1">
+                        {DATA.navbar.map((item) => {
+                            const Icon = item.icon;
+                            const isActive = pathname === item.href;
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className={cn(
+                                        "flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all",
+                                        isActive
+                                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                            : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                    )}
+                                >
+                                    <Icon className="w-4 h-4" />
+                                    <span>{item.label}</span>
+                                </Link>
+                            );
+                        })}
+                    </nav>
+
+                    <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-1">
+                            {Object.values(DATA.contact.social).filter((s) => s.navbar).map((social) => (
+                                <a
+                                    key={social.name}
+                                    href={social.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label={social.name}
+                                    className="p-2 text-slate-500 hover:text-emerald-600 transition-colors"
+                                >
+                                    <social.icon className="w-4 h-4" />
+                                </a>
+                            ))}
+                        </div>
+
+                        <Link
+                            href="/contact"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className="sm:hidden flex items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2 rounded-full text-xs font-medium shadow"
+                        >
+                            <span>Join Us</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
+                </div>
+            )}
         </header>
     );
 }

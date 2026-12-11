@@ -2,10 +2,11 @@ import DarsSection from '@/components/sections/DarsSection';
 import { Metadata } from 'next';
 import { breadcrumbSchema } from '@/lib/structured-data';
 import { getPublicDarsList } from '@/lib/public-magazine-data';
+import { SITE_URL } from '@/lib/site-config';
 
 export const dynamic = 'force-dynamic';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://noorululama.org';
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
     title: 'Dars',

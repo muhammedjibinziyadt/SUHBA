@@ -40,9 +40,9 @@ export default function Footer() {
                         </p>
                         <div className="flex gap-3">
                             {[
-                                { icon: Facebook, href: "https://www.facebook.com/noorululama" },
-                                { icon: Instagram, href: "https://www.instagram.com/noorululama" },
-                                { icon: Youtube, href: "https://www.youtube.com/noorululama" },
+                                { icon: Facebook, href: "https://www.facebook.com/suhba" },
+                                { icon: Instagram, href: "https://www.instagram.com/suhba" },
+                                { icon: Youtube, href: "https://www.youtube.com/@suhba" },
                                 { icon: MessageCircle, href: "https://wa.me/919847070200" },
                             ].map((social, idx) => (
                                 <a

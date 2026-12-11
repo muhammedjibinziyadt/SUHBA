@@ -2,14 +2,15 @@
  * Structured Data (JSON-LD) for SEO
  * Helps search engines understand your content better
  */
+import { SITE_URL } from '@/lib/site-config';
 
 export const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'EducationalOrganization',
   name: 'SUHBA',
   alternateName: 'صحبة',
-  url: 'https://noorululama.org',
-  logo: 'https://noorululama.org/logo.png',
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.png`,
   description: 'SUHBA at Jamia Nooriyya Arabiyya Pattikkad - Empowering students through Islamic education, cultural heritage, and community service since 1985.',
   foundingDate: '1985',
   address: {
@@ -29,9 +30,9 @@ export const organizationSchema = {
   },
   sameAs: [
     // Add your social media URLs here when available
-    'https://facebook.com/noorululama',
-    'https://instagram.com/noorululama',
-    'https://twitter.com/noorululama',
+    'https://facebook.com/suhba',
+    'https://instagram.com/suhba',
+    'https://twitter.com/suhba',
   ],
   parentOrganization: {
     '@type': 'EducationalOrganization',
@@ -43,7 +44,7 @@ export const websiteSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'SUHBA',
-  url: 'https://noorululama.org',
+  url: SITE_URL,
   description: 'Official website of SUHBA',
   publisher: {
     '@type': 'Organization',
@@ -90,7 +91,7 @@ export const eventSchema = (event: {
   organizer: {
     '@type': 'Organization',
     name: 'SUHBA',
-    url: 'https://noorululama.org',
+    url: SITE_URL,
   },
 })
 
@@ -113,7 +114,7 @@ export const personSchema = (person: {
   affiliation: {
     '@type': 'Organization',
     name: 'SUHBA',
-    url: 'https://noorululama.org',
+    url: SITE_URL,
   },
 })
 
