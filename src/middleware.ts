@@ -9,8 +9,10 @@ import {
 
 const ROUTE_ROLE_GUARDS: { prefix: string; roles: UserRole[]; loginPath: string }[] = [
     { prefix: '/admin/dashboard', roles: ['admin'], loginPath: '/admin/login' },
-    { prefix: '/editorial', roles: ['admin', 'editor'], loginPath: '/portal/login' },
+    { prefix: '/editorial', roles: ['admin', 'chief_editor', 'editor'], loginPath: '/portal/login' },
+    { prefix: '/magazine/editor', roles: ['admin', 'chief_editor', 'editor'], loginPath: '/portal/login' },
     { prefix: '/coordinator', roles: ['admin', 'coordinator'], loginPath: '/portal/login' },
+    { prefix: '/magazine/coordinator', roles: ['admin', 'coordinator'], loginPath: '/portal/login' },
     { prefix: '/student', roles: ['admin', 'student'], loginPath: '/portal/login' },
 ];
 
@@ -44,5 +46,7 @@ export const config = {
         '/editorial/:path*',
         '/coordinator/:path*',
         '/student/:path*',
+        '/magazine/editor/:path*',
+        '/magazine/coordinator/:path*',
     ],
 };

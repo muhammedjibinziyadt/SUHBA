@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
-import { AnalyticsEvent, Article, Dars, Issue, User } from '@/lib/models';
+import { AnalyticsEvent, Article, Author, Dars, Issue, User } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { cleanString, isValidObjectId } from '@/lib/validation';
 
 export async function GET() {
-    const session = await requireRole(['admin', 'editor']);
+    const session = await requireRole(['admin', 'chief_editor', 'editor']);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -14,22 +14,34 @@ export async function GET() {
         await dbConnect();
 
         const [
+            totalDars,
+            activeDars,
+            totalCoordinators,
+            activeStudents,
+            totalAuthors,
             totalArticles,
             publishedArticles,
+            approvedArticles,
             pendingReviewArticles,
+            totalIssues,
             publishedIssues,
-            activeDars,
-            activeStudents,
             topArticles,
             viewsAgg,
             recentSearches,
         ] = await Promise.all([
+            Dars.countDocuments(),
+            Dars.countDocuments({ isActive: true }),
+            User.countDocuments({ role: 'coordinator', status: 'active' }),
+            User.countDocuments({ role: 'student', status: 'active' }),
+            Author.countDocuments({ isActive: true }),
             Article.countDocuments(),
             Article.countDocuments({ status: 'published' }),
-            Article.countDocuments({ status: { $in: ['submitted', 'coordinator_approved', 'in_review'] } }),
+            Article.countDocuments({ status: 'approved' }),
+            Article.countDocuments({
+                status: { $in: ['submitted', 'coordinator_approved', 'under_review', 'in_review', 'resubmitted'] },
+            }),
+            Issue.countDocuments(),
             Issue.countDocuments({ status: 'published' }),
-            Dars.countDocuments({ isActive: true }),
-            User.countDocuments({ role: 'student', status: 'active' }),
             Article.find({ status: 'published' })
                 .sort({ viewCount: -1 })
                 .limit(5)
@@ -47,12 +59,17 @@ export async function GET() {
         return NextResponse.json({
             success: true,
             data: {
+                totalDars,
+                activeDars,
+                totalCoordinators,
+                activeStudents,
+                totalAuthors,
                 totalArticles,
                 publishedArticles,
+                approvedArticles,
                 pendingReviewArticles,
+                totalIssues,
                 publishedIssues,
-                activeDars,
-                activeStudents,
                 totalViews,
                 topArticles,
                 recentSearches,

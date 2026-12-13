@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 
 type MongooseCache = {
@@ -12,6 +13,42 @@ const globalWithMongoose = global as typeof globalThis & {
 const cached: MongooseCache = globalWithMongoose.mongoose ?? { conn: null, promise: null };
 globalWithMongoose.mongoose = cached;
 
+const CONNECT_OPTIONS: mongoose.ConnectOptions = {
+    bufferCommands: false,
+    family: 4,
+    serverSelectionTimeoutMS: 10000,
+};
+
+async function connectWithDnsFallback(uri: string): Promise<typeof mongoose> {
+    try {
+        dns.setDefaultResultOrder('ipv4first');
+    } catch {
+        // Ignore on unsupported runtimes
+    }
+
+    try {
+        return await mongoose.connect(uri, CONNECT_OPTIONS);
+    } catch (error: unknown) {
+        const code = (error as { code?: string })?.code || '';
+        const message = error instanceof Error ? error.message : '';
+        const isDnsIssue =
+            uri.startsWith('mongodb+srv://') &&
+            (code === 'ECONNREFUSED' ||
+                code === 'ESERVFAIL' ||
+                code === 'ETIMEOUT' ||
+                code === 'ENOTFOUND' ||
+                message.includes('querySrv'));
+
+        if (!isDnsIssue) {
+            throw error;
+        }
+
+        // Retry SRV lookup using public DNS resolvers when local DNS blocks/refuses SRV queries
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
+        return await mongoose.connect(uri, CONNECT_OPTIONS);
+    }
+}
+
 async function dbConnect() {
     const mongodbUri = process.env.MONGODB_URI;
     if (!mongodbUri) {
@@ -23,9 +60,7 @@ async function dbConnect() {
     }
 
     if (!cached.promise) {
-        cached.promise = mongoose.connect(mongodbUri, {
-            bufferCommands: false,
-        });
+        cached.promise = connectWithDnsFallback(mongodbUri);
     }
 
     try {

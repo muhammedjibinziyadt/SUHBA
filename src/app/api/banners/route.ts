@@ -21,7 +21,12 @@ export async function GET(req: Request) {
         const banners = await Banner.find(query).sort({ createdAt: -1 }).lean();
 
         return NextResponse.json({ success: true, data: banners });
-    } catch {
+    } catch (error) {
+        console.error('Error fetching banners:', error);
+        const { searchParams } = new URL(req.url);
+        if (searchParams.get('all') !== 'true') {
+            return NextResponse.json({ success: true, data: [] });
+        }
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
     }
 }

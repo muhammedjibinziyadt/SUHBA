@@ -1,17 +1,18 @@
 import { Icons } from "@/components/icons";
-import { HomeIcon, ContactIcon, BookOpen, Newspaper, UserStarIcon } from "lucide-react";
+import { HomeIcon, ContactIcon, BookOpen, Compass, Newspaper, UserStarIcon } from "lucide-react";
 
 export const DATA = {
   navbar: [
     { href: "/", icon: HomeIcon, label: "Home" },
     { href: "/core", icon: UserStarIcon, label: "Core" },
     { href: "/dars", icon: BookOpen, label: "Dars" },
+    { href: "/suffa", icon: Compass, label: "Suffa" },
     { href: "/magazine", icon: Newspaper, label: "Magazine" },
     { href: "/contact", icon: ContactIcon, label: "Contact Us" },
   ],
   contact: {
-    email: "jamianooriya@gmail.com",
-    tel: "+91 98470 70200",
+    email: "jqrqiya@gmail.com",
+    tel: "+91 98sss0",
     social: {
       Instagram: {
         name: "Instagram",
@@ -33,7 +34,7 @@ export const DATA = {
       },
       email: {
         name: "Send Email",
-        url: "mailto:jamianooriya@gmail.com",
+        url: "mailto:jassa@gmail.com",
         icon: Icons.email,
         navbar: false,
       },

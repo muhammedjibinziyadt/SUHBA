@@ -1,4 +1,12 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model, models, type Model } from 'mongoose';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function registerModel(name: string, schema: Schema, requiredPath?: string): Model<any> {
+    if (requiredPath && models[name] && !models[name].schema.path(requiredPath)) {
+        delete models[name];
+    }
+    return models[name] || model(name, schema);
+}
 
 const AnnouncementSchema = new Schema({
     text: { type: String, required: true },
@@ -9,7 +17,7 @@ const AnnouncementSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const Announcement = models.Announcement || model('Announcement', AnnouncementSchema);
+const Announcement = registerModel('Announcement', AnnouncementSchema);
 
 const BannerSchema = new Schema({
     imageUrl: { type: String, required: true },
@@ -19,7 +27,7 @@ const BannerSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const Banner = models.Banner || model('Banner', BannerSchema);
+const Banner = registerModel('Banner', BannerSchema);
 
 const CoreMemberSchema = new Schema({
     name: { type: String, required: true },
@@ -37,7 +45,7 @@ const CoreMemberSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const CoreMember = models.CoreMember || model('CoreMember', CoreMemberSchema);
+const CoreMember = registerModel('CoreMember', CoreMemberSchema);
 
 const PrebookSchema = new Schema({
     bookingId: { type: String, required: true, unique: true },
@@ -55,7 +63,7 @@ const PrebookSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const Prebook = models.Prebook || model('Prebook', PrebookSchema);
+const Prebook = registerModel('Prebook', PrebookSchema);
 
 const ContactMessageSchema = new Schema({
     name: { type: String, required: true },
@@ -65,13 +73,14 @@ const ContactMessageSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const ContactMessage = models.ContactMessage || model('ContactMessage', ContactMessageSchema);
+const ContactMessage = registerModel('ContactMessage', ContactMessageSchema);
 
 // --- Digital Magazine Platform Schemas ---
 
 const DarsSchema = new Schema({
     name: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
+    darsCode: { type: String, default: '' },
     place: { type: String, default: '' },
     district: { type: String, default: '' },
     usthadName: { type: String, default: '' },
@@ -83,39 +92,165 @@ const DarsSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-if (models.Dars && (!models.Dars.schema.path('image') || !models.Dars.schema.path('phoneNumber'))) {
-    delete models.Dars;
-}
-const Dars = models.Dars || model('Dars', DarsSchema);
+const Dars = registerModel('Dars', DarsSchema, 'darsCode');
 
 const UserSchema = new Schema({
     name: { type: String, required: true },
     username: { type: String, required: true, unique: true, lowercase: true, trim: true },
     email: { type: String, trim: true, lowercase: true },
     passwordHash: { type: String, required: true },
-    role: { type: String, enum: ['admin', 'editor', 'coordinator', 'student'], required: true },
+    role: {
+        type: String,
+        enum: ['admin', 'chief_editor', 'editor', 'coordinator', 'student', 'reader'],
+        required: true,
+    },
     darsId: { type: Schema.Types.ObjectId, ref: 'Dars' },
     status: { type: String, enum: ['pending', 'active', 'suspended'], default: 'active' },
     createdAt: { type: Date, default: Date.now },
 });
 
-const User = models.User || model('User', UserSchema);
+if (models.User) {
+    const roleEnum = (models.User.schema.path('role') as { enumValues?: string[] } | undefined)?.enumValues;
+    if (!roleEnum || !roleEnum.includes('chief_editor')) {
+        delete models.User;
+    }
+}
+const User = registerModel('User', UserSchema);
+
+const CategorySchema = new Schema({
+    name: { type: String, required: true },
+    nameMl: { type: String, default: '' },
+    nameAr: { type: String, default: '' },
+    slug: { type: String, required: true, unique: true },
+    description: { type: String, default: '' },
+    order: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: true },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const Category = registerModel('Category', CategorySchema, 'nameMl');
+
+const AuthorSchema = new Schema({
+    name: { type: String, required: true },
+    slug: { type: String, required: true, unique: true },
+    bio: { type: String, default: '' },
+    photo: { type: String, default: '' },
+    darsId: { type: Schema.Types.ObjectId, ref: 'Dars' },
+    userId: { type: Schema.Types.ObjectId, ref: 'User' },
+    designation: { type: String, default: '' },
+    isFeatured: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const Author = registerModel('Author', AuthorSchema, 'designation');
+
+const IssueBlockSchema = new Schema(
+    {
+        id: { type: String, required: true },
+        type: {
+            type: String,
+            enum: [
+                'section_divider',
+                'heading',
+                'subtitle',
+                'paragraph',
+                'rich_text',
+                'image',
+                'full_image',
+                'two_column',
+                'three_column',
+                'pull_quote',
+                'arabic_text',
+                'poetry_block',
+                'author_info',
+                'references',
+                'image_caption',
+            ],
+            required: true,
+        },
+        content: { type: String, default: '' },
+        secondaryContent: { type: String, default: '' },
+        thirdContent: { type: String, default: '' },
+        mediaUrl: { type: String, default: '' },
+        caption: { type: String, default: '' },
+        align: { type: String, enum: ['left', 'center', 'right', 'justify'], default: 'left' },
+        rtl: { type: Boolean, default: false },
+        attribution: { type: String, default: '' },
+        items: { type: [String], default: [] },
+    },
+    { _id: false }
+);
+
+const IssuePageSchema = new Schema(
+    {
+        id: { type: String, required: true },
+        pageNumber: { type: Number, required: true },
+        title: { type: String, default: '' },
+        sectionTitle: { type: String, default: '' },
+        articleId: { type: Schema.Types.ObjectId, ref: 'Article' },
+        blocks: { type: [IssueBlockSchema], default: [] },
+    },
+    { _id: false }
+);
+
+const IssueSectionSchema = new Schema(
+    {
+        id: { type: String, required: true },
+        title: { type: String, required: true },
+        description: { type: String, default: '' },
+        articleIds: [{ type: Schema.Types.ObjectId, ref: 'Article' }],
+    },
+    { _id: false }
+);
 
 const IssueSchema = new Schema({
     issueNumber: { type: Number, required: true },
     volume: { type: Number, default: 1 },
+    month: { type: String, default: '' },
+    year: { type: Number, default: () => new Date().getFullYear() },
     title: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
     description: { type: String, default: '' },
+    editorsNote: { type: String, default: '' },
     coverImage: { type: String, default: '' },
     pdfUrl: { type: String, default: '' },
-    status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft' },
+    layoutTemplate: { type: String, default: 'classic' },
+    status: {
+        type: String,
+        enum: [
+            'draft',
+            'in_preparation',
+            'editorial_review',
+            'ready_to_publish',
+            'scheduled',
+            'published',
+            'archived',
+        ],
+        default: 'draft',
+    },
     articleIds: [{ type: Schema.Types.ObjectId, ref: 'Article' }],
+    sections: { type: [IssueSectionSchema], default: [] },
+    pages: { type: [IssuePageSchema], default: [] },
+    currentRevisionNumber: { type: Number, default: 0 },
+    scheduledAt: { type: Date },
     publishedAt: { type: Date },
     createdAt: { type: Date, default: Date.now },
 });
 
-const Issue = models.Issue || model('Issue', IssueSchema);
+const Issue = registerModel('Issue', IssueSchema, 'editorsNote');
+
+const IssueRevisionSchema = new Schema({
+    issueId: { type: Schema.Types.ObjectId, ref: 'Issue', required: true },
+    revisionNumber: { type: Number, required: true },
+    snapshot: { type: Schema.Types.Mixed, required: true },
+    publishedById: { type: String, default: '' },
+    publishedByName: { type: String, default: '' },
+    note: { type: String, default: '' },
+    publishedAt: { type: Date, default: Date.now },
+});
+
+const IssueRevision = registerModel('IssueRevision', IssueRevisionSchema);
 
 const ReviewNoteSchema = new Schema(
     {
@@ -124,6 +259,7 @@ const ReviewNoteSchema = new Schema(
         role: { type: String, required: true },
         action: { type: String, required: true },
         note: { type: String, default: '' },
+        isInternal: { type: Boolean, default: false },
         createdAt: { type: Date, default: Date.now },
     },
     { _id: false }
@@ -131,25 +267,42 @@ const ReviewNoteSchema = new Schema(
 
 const ArticleSchema = new Schema({
     title: { type: String, required: true },
+    subtitle: { type: String, default: '' },
     slug: { type: String, required: true, unique: true },
     excerpt: { type: String, default: '' },
     content: { type: String, required: true },
+    contentHtml: { type: String, default: '' },
     coverImage: { type: String, default: '' },
-    category: { type: String, default: 'General' },
+    additionalImages: { type: [String], default: [] },
+    documentUrl: { type: String, default: '' },
+    documentType: { type: String, default: '' },
+    category: { type: String, default: 'general' },
+    categoryId: { type: Schema.Types.ObjectId, ref: 'Category' },
     language: { type: String, enum: ['ml', 'en', 'ar'], default: 'ml' },
     authorId: { type: Schema.Types.ObjectId, ref: 'User' },
+    authorProfileId: { type: Schema.Types.ObjectId, ref: 'Author' },
     authorName: { type: String, required: true },
     darsId: { type: Schema.Types.ObjectId, ref: 'Dars' },
     issueId: { type: Schema.Types.ObjectId, ref: 'Issue' },
+    references: { type: [String], default: [] },
+    originalityDeclared: { type: Boolean, default: false },
+    isFeatured: { type: Boolean, default: false },
+    seoTitle: { type: String, default: '' },
+    metaDescription: { type: String, default: '' },
+    currentVersion: { type: Number, default: 1 },
     status: {
         type: String,
         enum: [
             'draft',
             'submitted',
             'coordinator_approved',
+            'under_review',
             'in_review',
             'revision_requested',
+            'revision_required',
+            'resubmitted',
             'approved',
+            'scheduled',
             'published',
             'rejected',
         ],
@@ -158,16 +311,74 @@ const ArticleSchema = new Schema({
     reviewNotes: { type: [ReviewNoteSchema], default: [] },
     readTimeMinutes: { type: Number, default: 3 },
     viewCount: { type: Number, default: 0 },
+    scheduledAt: { type: Date },
     publishedAt: { type: Date },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
 });
 
-const Article = models.Article || model('Article', ArticleSchema);
+const Article = registerModel('Article', ArticleSchema, 'contentHtml');
+
+const ArticleVersionSchema = new Schema({
+    articleId: { type: Schema.Types.ObjectId, ref: 'Article', required: true },
+    versionNumber: { type: Number, required: true },
+    title: { type: String, required: true },
+    subtitle: { type: String, default: '' },
+    excerpt: { type: String, default: '' },
+    content: { type: String, default: '' },
+    contentHtml: { type: String, default: '' },
+    documentUrl: { type: String, default: '' },
+    editedById: { type: String, default: '' },
+    editedByName: { type: String, default: '' },
+    note: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const ArticleVersion = registerModel('ArticleVersion', ArticleVersionSchema);
+
+const ArticleTranslationSchema = new Schema({
+    sourceArticleId: { type: Schema.Types.ObjectId, ref: 'Article', required: true },
+    language: { type: String, enum: ['ml', 'ar', 'en'], required: true },
+    title: { type: String, required: true },
+    subtitle: { type: String, default: '' },
+    excerpt: { type: String, default: '' },
+    content: { type: String, required: true },
+    contentHtml: { type: String, default: '' },
+    status: { type: String, enum: ['draft', 'verified', 'published'], default: 'draft' },
+    translatorName: { type: String, default: '' },
+    verifiedById: { type: String, default: '' },
+    verifiedByName: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+    updatedAt: { type: Date, default: Date.now },
+});
+
+const ArticleTranslation = registerModel('ArticleTranslation', ArticleTranslationSchema);
+
+const MediaAssetSchema = new Schema({
+    url: { type: String, required: true },
+    publicId: { type: String, default: '' },
+    resourceType: { type: String, enum: ['image', 'raw'], default: 'image' },
+    mimeType: { type: String, default: '' },
+    bytes: { type: Number, default: 0 },
+    filename: { type: String, default: '' },
+    category: {
+        type: String,
+        enum: ['cover', 'article', 'author', 'logo', 'document', 'general'],
+        default: 'general',
+    },
+    uploadedById: { type: String, default: '' },
+    uploadedByName: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const MediaAsset = registerModel('MediaAsset', MediaAssetSchema);
 
 const NotificationSchema = new Schema({
     recipientId: { type: Schema.Types.ObjectId, ref: 'User' },
-    targetRole: { type: String, enum: ['admin', 'editor', 'coordinator', 'student'] },
+    targetRole: {
+        type: String,
+        enum: ['admin', 'chief_editor', 'editor', 'coordinator', 'student', 'reader'],
+    },
     title: { type: String, required: true },
     message: { type: String, required: true },
     link: { type: String, default: '' },
@@ -175,7 +386,13 @@ const NotificationSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const Notification = models.Notification || model('Notification', NotificationSchema);
+if (models.Notification) {
+    const roleEnum = (models.Notification.schema.path('targetRole') as { enumValues?: string[] } | undefined)?.enumValues;
+    if (!roleEnum || !roleEnum.includes('chief_editor')) {
+        delete models.Notification;
+    }
+}
+const Notification = registerModel('Notification', NotificationSchema);
 
 const AnalyticsEventSchema = new Schema({
     eventType: { type: String, enum: ['article_view', 'issue_view', 'search'], required: true },
@@ -184,7 +401,66 @@ const AnalyticsEventSchema = new Schema({
     createdAt: { type: Date, default: Date.now },
 });
 
-const AnalyticsEvent = models.AnalyticsEvent || model('AnalyticsEvent', AnalyticsEventSchema);
+const AnalyticsEvent = registerModel('AnalyticsEvent', AnalyticsEventSchema);
+
+const AuditLogSchema = new Schema({
+    actorId: { type: String, default: '' },
+    actorName: { type: String, default: '' },
+    actorRole: { type: String, default: '' },
+    action: { type: String, required: true },
+    targetType: { type: String, default: '' },
+    targetId: { type: String, default: '' },
+    details: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const AuditLog = registerModel('AuditLog', AuditLogSchema);
+
+const MagazineSettingsSchema = new Schema({
+    key: { type: String, default: 'default', unique: true },
+    magazineName: { type: String, default: 'SUHBA Digital Magazine' },
+    organizationName: { type: String, default: "SUHBA — Students' Union of Suffa Dars Coordination" },
+    magazineLogo: { type: String, default: '/logo.png' },
+    introduction: {
+        type: String,
+        default: 'സുഫ്ഫ ദർസ് വിദ്യാർത്ഥികളുടെയും പണ്ഡിതരുടെയും സർഗ്ഗാത്മകവും വൈജ്ഞാനികവുമായ രചനകളുടെ ഡിജിറ്റൽ മാഗസിൻ.',
+    },
+    aboutContent: {
+        type: String,
+        default: 'കേരളത്തിലുടനീളമുള്ള 41-ലധികം സുഫ്ഫ ദർസ് സ്ഥാപനങ്ങളിലെ വിദ്യാർത്ഥികളുടെയും അധ്യാപകരുടെയും മലയാളം, അറബിക്, ഇംഗ്ലീഷ് രചനകൾ ഏകോപിപ്പിച്ച് പ്രസിദ്ധീകരിക്കുന്ന ഔദ്യോഗിക ഡിജിറ്റൽ മാഗസിൻ പ്ലാറ്റ്‌ഫോമാണ് SUHBA Digital Magazine.',
+    },
+    newsletterEnabled: { type: Boolean, default: true },
+    editorialBoardMembers: {
+        type: [
+            {
+                name: { type: String, required: true },
+                role: { type: String, required: true },
+                darsName: { type: String, default: '' },
+                photo: { type: String, default: '' },
+                bio: { type: String, default: '' },
+            },
+        ],
+        default: [],
+    },
+    updatedAt: { type: Date, default: Date.now },
+});
+
+const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema);
+
+const NewsletterSubscriberSchema = new Schema({
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const NewsletterSubscriber = registerModel('NewsletterSubscriber', NewsletterSubscriberSchema);
+
+const RateLimitSchema = new Schema({
+    key: { type: String, required: true, unique: true },
+    count: { type: Number, default: 0 },
+    resetAt: { type: Date, required: true },
+});
+
+const RateLimit = registerModel('RateLimit', RateLimitSchema);
 
 export {
     Announcement,
@@ -194,8 +470,18 @@ export {
     ContactMessage,
     Dars,
     User,
+    Category,
+    Author,
     Issue,
+    IssueRevision,
     Article,
+    ArticleVersion,
+    ArticleTranslation,
+    MediaAsset,
     Notification,
     AnalyticsEvent,
+    AuditLog,
+    MagazineSettings,
+    NewsletterSubscriber,
+    RateLimit,
 };

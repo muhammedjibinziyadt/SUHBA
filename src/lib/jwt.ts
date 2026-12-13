@@ -3,7 +3,22 @@ import { SignJWT, jwtVerify } from 'jose';
 export const ADMIN_COOKIE_NAME = 'admin_token';
 export const PORTAL_COOKIE_NAME = 'suhba_session';
 
-export type UserRole = 'admin' | 'editor' | 'coordinator' | 'student';
+export type UserRole =
+    | 'admin'
+    | 'chief_editor'
+    | 'editor'
+    | 'coordinator'
+    | 'student'
+    | 'reader';
+
+const ALL_ROLES: UserRole[] = [
+    'admin',
+    'chief_editor',
+    'editor',
+    'coordinator',
+    'student',
+    'reader',
+];
 
 export interface SessionPayload {
     sub: string;
@@ -45,16 +60,17 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     try {
         const verified = await jwtVerify(token, getJwtSecretBytes());
         const role = verified.payload.role as UserRole | undefined;
-        if (!role || !['admin', 'editor', 'coordinator', 'student'].includes(role)) {
+        if (!role || !ALL_ROLES.includes(role)) {
             return null;
         }
         return {
             sub: typeof verified.payload.sub === 'string' ? verified.payload.sub : '',
             role,
             name: typeof verified.payload.name === 'string' ? verified.payload.name : 'User',
-            darsId: typeof verified.payload.darsId === 'string' && verified.payload.darsId
-                ? verified.payload.darsId
-                : undefined,
+            darsId:
+                typeof verified.payload.darsId === 'string' && verified.payload.darsId
+                    ? verified.payload.darsId
+                    : undefined,
         };
     } catch {
         return null;

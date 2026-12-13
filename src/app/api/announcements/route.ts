@@ -25,6 +25,10 @@ export async function GET(req: Request) {
         return NextResponse.json({ success: true, data: announcements });
     } catch (error) {
         console.error('Error fetching announcements:', error);
+        const { searchParams } = new URL(req.url);
+        if (searchParams.get('all') !== 'true') {
+            return NextResponse.json({ success: true, data: [] });
+        }
         return NextResponse.json({ success: false, error: 'Failed to fetch announcements' }, { status: 500 });
     }
 }

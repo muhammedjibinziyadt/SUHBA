@@ -1,13 +1,25 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import dbConnect from '@/lib/db';
+import { MediaAsset } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
+import { cleanString } from '@/lib/validation';
+import { recordAuditLog } from '@/lib/audit';
 
-const MAX_FILE_SIZE = 4.5 * 1024 * 1024; // 4.5 MB
-const ALLOWED_MIME_TYPES = new Set([
+const MAX_IMAGE_SIZE = 4.5 * 1024 * 1024; // 4.5 MB
+const MAX_DOC_SIZE = 10 * 1024 * 1024; // 10 MB
+
+const IMAGE_MIME_TYPES = new Set([
     'image/jpeg',
     'image/png',
     'image/webp',
     'image/gif',
+]);
+
+const DOC_MIME_TYPES = new Set([
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
 ]);
 
 function sanitizePublicId(rawName: string): string {
@@ -18,11 +30,17 @@ function sanitizePublicId(rawName: string): string {
         .replace(/^-+|-+$/g, '')
         .slice(0, 60);
 
-    return `${Date.now()}-${cleaned || 'image'}`;
+    return `${Date.now()}-${cleaned || 'asset'}`;
 }
 
 export async function POST(req: Request) {
-    const session = await requireRole(['admin', 'editor', 'coordinator', 'student']);
+    const session = await requireRole([
+        'admin',
+        'chief_editor',
+        'editor',
+        'coordinator',
+        'student',
+    ]);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -30,10 +48,9 @@ export async function POST(req: Request) {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
     const apiKey = process.env.CLOUDINARY_API_KEY;
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
-    const folder = process.env.CLOUDINARY_UPLOAD_FOLDER?.trim() || 'suhba';
+    const folder = process.env.CLOUDINARY_UPLOAD_FOLDER?.trim() || 'suhba-magazine';
 
     if (!cloudName || !apiKey || !apiSecret) {
-        console.error('Cloudinary environment variables are missing');
         return NextResponse.json(
             {
                 success: false,
@@ -45,11 +62,14 @@ export async function POST(req: Request) {
 
     try {
         const contentType = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-        if (!ALLOWED_MIME_TYPES.has(contentType)) {
+        const isImage = IMAGE_MIME_TYPES.has(contentType);
+        const isDoc = DOC_MIME_TYPES.has(contentType);
+
+        if (!isImage && !isDoc) {
             return NextResponse.json(
                 {
                     success: false,
-                    error: 'Invalid file type. Only JPEG, PNG, WebP, and GIF images are allowed.',
+                    error: 'Unsupported file type. Allowed: JPEG, PNG, WebP, GIF, PDF, DOCX.',
                 },
                 { status: 400 }
             );
@@ -63,15 +83,29 @@ export async function POST(req: Request) {
         if (fileBuffer.byteLength === 0) {
             return NextResponse.json({ success: false, error: 'Empty file received' }, { status: 400 });
         }
-        if (fileBuffer.byteLength > MAX_FILE_SIZE) {
+
+        const maxSize = isDoc ? MAX_DOC_SIZE : MAX_IMAGE_SIZE;
+        if (fileBuffer.byteLength > maxSize) {
             return NextResponse.json(
-                { success: false, error: 'File too large. Maximum size is 4.5MB.' },
+                {
+                    success: false,
+                    error: `File too large. Maximum allowed size is ${isDoc ? '10MB' : '4.5MB'}.`,
+                },
                 { status: 413 }
             );
         }
 
         const { searchParams } = new URL(req.url);
-        const filename = searchParams.get('filename') || `image-${Date.now()}`;
+        const filename = cleanString(searchParams.get('filename') || `asset-${Date.now()}`, 140);
+        const rawCategory = cleanString(searchParams.get('category'), 30);
+        const assetCategory = ['cover', 'article', 'author', 'logo', 'document', 'general'].includes(
+            rawCategory
+        )
+            ? rawCategory
+            : isDoc
+            ? 'document'
+            : 'general';
+
         const publicId = sanitizePublicId(filename);
         const timestamp = Math.floor(Date.now() / 1000).toString();
 
@@ -99,8 +133,9 @@ export async function POST(req: Request) {
         formData.append('public_id', publicId);
         formData.append('signature', signature);
 
+        const resourceType = isDoc ? 'raw' : 'image';
         const uploadResponse = await fetch(
-            `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`,
             {
                 method: 'POST',
                 body: formData,
@@ -108,9 +143,7 @@ export async function POST(req: Request) {
         );
 
         const result = await uploadResponse.json();
-
         if (!uploadResponse.ok || !result.secure_url) {
-            console.error('Cloudinary Upload error:', result);
             return NextResponse.json(
                 {
                     success: false,
@@ -120,20 +153,37 @@ export async function POST(req: Request) {
             );
         }
 
+        await dbConnect();
+        const asset = await MediaAsset.create({
+            url: result.secure_url,
+            publicId: result.public_id || publicId,
+            resourceType,
+            mimeType: contentType,
+            bytes: fileBuffer.byteLength,
+            filename,
+            category: assetCategory,
+            uploadedById: session.sub,
+            uploadedByName: session.name,
+            createdAt: new Date(),
+        });
+
+        await recordAuditLog({
+            session,
+            action: 'media_uploaded',
+            targetType: 'MediaAsset',
+            targetId: String(asset._id),
+            details: `${filename} (${assetCategory})`,
+        });
+
         return NextResponse.json({
             success: true,
             url: result.secure_url,
             publicId: result.public_id,
+            resourceType,
+            assetId: String(asset._id),
         });
     } catch (error: unknown) {
-        console.error('Cloudinary Upload error:', error);
         const message = error instanceof Error ? error.message : 'Unknown error';
-        return NextResponse.json(
-            {
-                success: false,
-                error: `Upload failed: ${message}`,
-            },
-            { status: 500 }
-        );
+        return NextResponse.json({ success: false, error: `Upload failed: ${message}` }, { status: 500 });
     }
 }
