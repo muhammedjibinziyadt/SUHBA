@@ -3,7 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Announcement } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
-import { invalidateCachePrefixes } from '@/lib/server-cache';
+import { cachedQuery, invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET(req: Request) {
     try {
@@ -15,13 +15,20 @@ export async function GET(req: Request) {
             if (!isAuthenticated) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
+            await dbConnect();
+            const announcements = await Announcement.find({})
+                .sort({ priority: -1, createdAt: -1 })
+                .lean();
+            return NextResponse.json({ success: true, data: announcements });
         }
 
-        await dbConnect();
-        const query = showAll ? {} : { isActive: true };
-        const announcements = await Announcement.find(query)
-            .sort({ priority: -1, createdAt: -1 })
-            .lean();
+        const announcements = await cachedQuery('api:announcements:public', 60, async () => {
+            await dbConnect();
+            return Announcement.find({ isActive: true })
+                .select('text link label priority')
+                .sort({ priority: -1, createdAt: -1 })
+                .lean();
+        });
 
         return NextResponse.json({ success: true, data: announcements });
     } catch (error) {
@@ -66,7 +73,7 @@ export async function POST(req: Request) {
             createdAt: new Date(),
         });
 
-        invalidateCachePrefixes(['pub:announcements']);
+        invalidateCachePrefixes(['pub:announcements', 'api:announcements']);
         return NextResponse.json({ success: true, data: newAnnouncement }, { status: 201 });
     } catch (error) {
         console.error('Error creating announcement:', error);

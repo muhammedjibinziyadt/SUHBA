@@ -79,6 +79,7 @@ const TestimonialsSection = () => {
                       src={testimonials[currentIndex].image}
                       alt={testimonials[currentIndex].name}
                       fill
+                      sizes="64px"
                       className="object-cover"
                     />
                   </div>

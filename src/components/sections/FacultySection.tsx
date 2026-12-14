@@ -56,6 +56,7 @@ const FacultySection = () => {
                                     src={member.image}
                                     alt={member.name}
                                     fill
+                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                                     className="object-cover transition-all duration-700 group-hover:scale-105 filter grayscale hover:grayscale-0"
                                 />
                                 <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />

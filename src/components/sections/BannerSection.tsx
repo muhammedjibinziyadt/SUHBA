@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -22,9 +21,10 @@ export default function BannerSection({ initialBanners }: { initialBanners?: Ban
 
         const fetchBanners = async () => {
             try {
-                const res = await axios.get('/api/banners');
-                if (res.data.success) {
-                    setBanners(res.data.data);
+                const res = await fetch('/api/banners');
+                const data = await res.json();
+                if (data?.success && Array.isArray(data.data)) {
+                    setBanners(data.data);
                 }
             } catch (err) {
                 console.error('Failed to fetch banners:', err);

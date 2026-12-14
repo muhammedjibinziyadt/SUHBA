@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Playfair_Display, Poppins } from "next/font/google";
+import { Outfit, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NeonCursor from "@/components/NeonCursor";
+import ClientNeonCursor from "@/components/ClientNeonCursor";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import Footer from "@/components/ui/footer";
 import AnnouncementBar from '@/components/AnnouncementBar';
@@ -17,13 +17,6 @@ import { AnnouncementProvider } from "@/lib/providers/announcement-provider";
 
 const outfit = Outfit({
   variable: "--font-outfit",
-  subsets: ["latin"],
-  display: "swap",
-  preload: true,
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
   subsets: ["latin"],
   display: "swap",
   preload: true,
@@ -179,7 +172,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
       </head>
       <body
-        className={`${outfit.variable} ${playfair.variable} ${poppins.variable} ${mluRenuka.variable} font-sans antialiased bg-background text-foreground`}
+        className={`${outfit.variable} ${poppins.variable} ${mluRenuka.variable} font-sans antialiased bg-background text-foreground`}
       >
         <ThemeProvider
           attribute="class"
@@ -193,7 +186,7 @@ export default function RootLayout({
           </Suspense>
           <TooltipProvider delayDuration={0}>
             <AnnouncementProvider>
-              <NeonCursor />
+              <ClientNeonCursor />
               <AnnouncementBar />
               <Header />
               {children}

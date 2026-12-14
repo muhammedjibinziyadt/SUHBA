@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ExternalLink } from 'lucide-react';
-import axios from 'axios';
 import { useAnnouncement } from '@/lib/providers/announcement-provider';
 import { usePathname } from 'next/navigation';
 import { isPortalPath } from '@/lib/portal-routes';
@@ -32,9 +31,10 @@ const AnnouncementBar = () => {
 
         const fetchAnnouncements = async () => {
             try {
-                const res = await axios.get('/api/announcements');
-                if (res.data.success && res.data.data.length > 0) {
-                    setAnnouncements(res.data.data);
+                const res = await fetch('/api/announcements');
+                const data = await res.json();
+                if (data?.success && Array.isArray(data.data) && data.data.length > 0) {
+                    setAnnouncements(data.data);
                     setIsVisible(true);
                 } else {
                     setIsVisible(false);

@@ -6,11 +6,11 @@ import { usePathname, useSearchParams } from 'next/navigation';
 export default function NavigationProgress() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const [navigating, setNavigating] = useState(false);
+    const query = searchParams.toString();
+    const currentRoute = query ? `${pathname}?${query}` : pathname;
+    const [pendingRoute, setPendingRoute] = useState<string | null>(null);
 
-    useEffect(() => {
-        setNavigating(false);
-    }, [pathname, searchParams]);
+    const isNavigating = Boolean(pendingRoute && pendingRoute !== currentRoute);
 
     useEffect(() => {
         const handleClick = (e: MouseEvent) => {
@@ -33,7 +33,7 @@ export default function NavigationProgress() {
                 const currentFull = `${window.location.pathname}${window.location.search}`;
                 const nextFull = `${targetUrl.pathname}${targetUrl.search}`;
                 if (currentFull === nextFull) return;
-                setNavigating(true);
+                setPendingRoute(nextFull);
             } catch {
                 // Ignore invalid URL
             }
@@ -43,7 +43,7 @@ export default function NavigationProgress() {
         return () => document.removeEventListener('click', handleClick, true);
     }, []);
 
-    if (!navigating) return null;
+    if (!isNavigating) return null;
 
     return (
         <div

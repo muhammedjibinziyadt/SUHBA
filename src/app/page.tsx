@@ -9,6 +9,7 @@ import dbConnect from "@/lib/db";
 import { Banner } from "@/lib/models";
 import { cachedQuery } from "@/lib/server-cache";
 import { Metadata } from "next";
+import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -38,13 +39,18 @@ async function getActiveBanners(): Promise<BannerItem[]> {
   });
 }
 
-export default async function Home() {
+async function ActiveBannersSection() {
   const banners = await getActiveBanners();
+  return <BannerSection initialBanners={banners} />;
+}
 
+export default function Home() {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <HeroSection />
-      <BannerSection initialBanners={banners} />
+      <Suspense fallback={null}>
+        <ActiveBannersSection />
+      </Suspense>
       <AboutSection />
       <StatsSection />
       <FacultySection />

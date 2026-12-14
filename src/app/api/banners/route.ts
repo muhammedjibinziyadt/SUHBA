@@ -3,7 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
-import { invalidateCachePrefixes } from '@/lib/server-cache';
+import { cachedQuery, invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET(req: Request) {
     try {
@@ -15,11 +15,18 @@ export async function GET(req: Request) {
             if (!isAuthenticated) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
+            await dbConnect();
+            const banners = await Banner.find({}).sort({ createdAt: -1 }).lean();
+            return NextResponse.json({ success: true, data: banners });
         }
 
-        await dbConnect();
-        const query = showAll ? {} : { isActive: true };
-        const banners = await Banner.find(query).sort({ createdAt: -1 }).lean();
+        const banners = await cachedQuery('api:banners:public', 60, async () => {
+            await dbConnect();
+            return Banner.find({ isActive: true })
+                .select('imageUrl link title')
+                .sort({ createdAt: -1 })
+                .lean();
+        });
 
         return NextResponse.json({ success: true, data: banners });
     } catch (error) {
@@ -62,7 +69,7 @@ export async function POST(req: Request) {
             createdAt: new Date(),
         });
 
-        invalidateCachePrefixes(['pub:home:banners']);
+        invalidateCachePrefixes(['pub:home:banners', 'api:banners']);
         return NextResponse.json({ success: true, data: newBanner }, { status: 201 });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 400 });

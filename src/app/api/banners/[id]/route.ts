@@ -24,7 +24,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
-        invalidateCachePrefixes(['pub:home:banners']);
+        invalidateCachePrefixes(['pub:home:banners', 'api:banners']);
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
@@ -74,7 +74,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
-        invalidateCachePrefixes(['pub:home:banners']);
+        invalidateCachePrefixes(['pub:home:banners', 'api:banners']);
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });

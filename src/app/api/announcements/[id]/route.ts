@@ -27,7 +27,7 @@ export async function DELETE(
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
-        invalidateCachePrefixes(['pub:announcements']);
+        invalidateCachePrefixes(['pub:announcements', 'api:announcements']);
         return NextResponse.json({ success: true, data: {} });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
@@ -83,7 +83,7 @@ export async function PUT(
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
-        invalidateCachePrefixes(['pub:announcements']);
+        invalidateCachePrefixes(['pub:announcements', 'api:announcements']);
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
