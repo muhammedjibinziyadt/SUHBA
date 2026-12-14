@@ -3,6 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET(req: Request) {
     try {
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
             createdAt: new Date(),
         });
 
+        invalidateCachePrefixes(['pub:home:banners']);
         return NextResponse.json({ success: true, data: newBanner }, { status: 201 });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 400 });

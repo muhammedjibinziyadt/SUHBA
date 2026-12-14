@@ -19,7 +19,13 @@ interface DarsOption {
     name: string;
 }
 
-export default function UserManager({ mode = 'admin' }: { mode?: 'admin' | 'coordinator' }) {
+export default function UserManager({
+    mode = 'admin',
+    filterRole,
+}: {
+    mode?: 'admin' | 'coordinator';
+    filterRole?: string;
+}) {
     const [users, setUsers] = useState<UserRecord[]>([]);
     const [darsList, setDarsList] = useState<DarsOption[]>([]);
     const [loading, setLoading] = useState(true);
@@ -30,13 +36,14 @@ export default function UserManager({ mode = 'admin' }: { mode?: 'admin' | 'coor
         username: '',
         email: '',
         password: '',
-        role: mode === 'coordinator' ? 'student' : 'student',
+        role: mode === 'coordinator' ? 'student' : filterRole || 'student',
         darsId: '',
     });
 
     const loadData = async () => {
         try {
-            const reqs: Promise<Response>[] = [fetch('/api/users')];
+            const url = filterRole ? `/api/users?role=${encodeURIComponent(filterRole)}` : '/api/users';
+            const reqs: Promise<Response>[] = [fetch(url)];
             if (mode === 'admin') reqs.push(fetch('/api/dars?all=true'));
             const resList = await Promise.all(reqs);
             const userJson = await resList[0].json();
@@ -192,7 +199,9 @@ export default function UserManager({ mode = 'admin' }: { mode?: 'admin' | 'coor
                                     >
                                         <option value="student">Student</option>
                                         <option value="coordinator">Dars Coordinator</option>
-                                        <option value="editor">Editorial Board</option>
+                                        <option value="editor">Editor</option>
+                                        <option value="chief_editor">Chief Editor</option>
+                                        <option value="reader">Reader</option>
                                         <option value="admin">Super Admin</option>
                                     </select>
                                 </div>

@@ -3,6 +3,7 @@ import dbConnect from '@/lib/db';
 import { Dars } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
     const session = await requireRole(['admin', 'coordinator']);
@@ -57,6 +58,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             return NextResponse.json({ success: false, error: 'Dars not found' }, { status: 404 });
         }
 
+        invalidateCachePrefixes(['pub:dars', 'mag:']);
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to update Dars' }, { status: 500 });
@@ -81,6 +83,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
             return NextResponse.json({ success: false, error: 'Dars not found' }, { status: 404 });
         }
 
+        invalidateCachePrefixes(['pub:dars', 'mag:']);
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to delete Dars' }, { status: 500 });

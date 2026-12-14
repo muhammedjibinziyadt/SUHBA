@@ -3,6 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Announcement } from '@/lib/models';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function DELETE(
     _req: Request,
@@ -26,6 +27,7 @@ export async function DELETE(
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
+        invalidateCachePrefixes(['pub:announcements']);
         return NextResponse.json({ success: true, data: {} });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
@@ -81,6 +83,7 @@ export async function PUT(
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
+        invalidateCachePrefixes(['pub:announcements']);
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });

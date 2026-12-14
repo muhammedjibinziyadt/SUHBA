@@ -50,7 +50,7 @@ export default function DarsSection({ darsList = [] }: { darsList?: PublicDarsIt
                                     initial={{ opacity: 0, y: 16 }}
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true }}
-                                    transition={{ duration: 0.35, delay: index * 0.03 }}
+                                    transition={{ duration: 0.25, delay: Math.min(index * 0.01, 0.15) }}
                                     className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 flex flex-col justify-between"
                                 >
                                     <div>
@@ -59,6 +59,8 @@ export default function DarsSection({ darsList = [] }: { darsList?: PublicDarsIt
                                                 <img
                                                     src={dars.image}
                                                     alt={dars.name}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                                 />
                                             ) : (

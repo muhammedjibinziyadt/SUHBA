@@ -1,12 +1,24 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
-import { Article, Issue } from '@/lib/models';
+import { Article, Issue, IssueRevision } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { createNotification } from '@/lib/notifications';
+import { recordAuditLog } from '@/lib/audit';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
+
+const ALLOWED_ISSUE_STATUSES = new Set([
+    'draft',
+    'in_preparation',
+    'editorial_review',
+    'ready_to_publish',
+    'scheduled',
+    'published',
+    'archived',
+]);
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'editor']);
+    const session = await requireRole(['admin', 'chief_editor', 'editor']);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -42,9 +54,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             const volume = Number(body.volume);
             if (Number.isInteger(volume) && volume >= 1) existing.volume = volume;
         }
-        if (body?.description !== undefined) {
-            existing.description = cleanString(body.description, 1500);
+        if (body?.month !== undefined) existing.month = cleanString(body.month, 40);
+        if (body?.year !== undefined && Number(body.year) >= 1985) existing.year = Number(body.year);
+        if (body?.description !== undefined) existing.description = cleanString(body.description, 1500);
+        if (body?.editorsNote !== undefined) existing.editorsNote = cleanString(body.editorsNote, 3000);
+        if (body?.layoutTemplate !== undefined) existing.layoutTemplate = cleanString(body.layoutTemplate, 40) || 'classic';
+        if (body?.scheduledAt !== undefined) {
+            existing.scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : undefined;
         }
+
         if (body?.coverImage !== undefined) {
             const coverCheck = sanitizeUrl(body.coverImage, true);
             if (!coverCheck.valid) return NextResponse.json({ success: false, error: 'Invalid coverImage' }, { status: 400 });
@@ -60,10 +78,24 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
                 (aid: unknown): aid is string => typeof aid === 'string' && isValidObjectId(aid)
             );
         }
-        if (body?.status && ['draft', 'published', 'archived'].includes(body.status)) {
+        if (Array.isArray(body?.sections)) {
+            existing.sections = body.sections;
+        }
+        if (Array.isArray(body?.pages)) {
+            existing.pages = body.pages;
+        }
+
+        if (body?.status && ALLOWED_ISSUE_STATUSES.has(body.status)) {
+            if (body.status === 'published' && !['admin', 'chief_editor'].includes(session.role)) {
+                return NextResponse.json(
+                    { success: false, error: 'Only Chief Editor or Admin can publish an issue.' },
+                    { status: 403 }
+                );
+            }
             existing.status = body.status;
-            if (body.status === 'published' && !existing.publishedAt) {
-                existing.publishedAt = new Date();
+            if (body.status === 'published') {
+                existing.publishedAt = existing.publishedAt || new Date();
+                existing.currentRevisionNumber = (Number(existing.currentRevisionNumber) || 0) + 1;
             }
         }
 
@@ -73,12 +105,24 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             const articleUpdate: Record<string, unknown> = { issueId: existing._id };
             if (existing.status === 'published') {
                 articleUpdate.status = 'published';
-                articleUpdate.publishedAt = new Date();
+                articleUpdate.publishedAt = existing.publishedAt || new Date();
             }
             await Article.updateMany(
-                { _id: { $in: existing.articleIds }, status: { $in: ['approved', 'published'] } },
+                { _id: { $in: existing.articleIds }, status: { $in: ['approved', 'scheduled', 'published'] } },
                 articleUpdate
             );
+        }
+
+        if (existing.status === 'published') {
+            await IssueRevision.create({
+                issueId: existing._id,
+                revisionNumber: existing.currentRevisionNumber || 1,
+                snapshot: existing.toObject(),
+                publishedById: session.sub,
+                publishedByName: session.name,
+                note: wasPublished ? 'Issue revision updated' : 'Initial publication',
+                publishedAt: new Date(),
+            });
         }
 
         if (!wasPublished && existing.status === 'published') {
@@ -86,18 +130,28 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
                 targetRole: 'student',
                 title: 'Issue Published',
                 message: `Issue #${existing.issueNumber}: ${existing.title} is now published.`,
-                link: `/magazine/${existing.slug}`,
+                link: `/magazine/issues/${existing.slug}`,
             });
         }
 
+        await recordAuditLog({
+            session,
+            action: 'issue_updated',
+            targetType: 'Issue',
+            targetId: id,
+            details: `${existing.title} (${existing.status})`,
+        });
+
+        invalidateCachePrefixes(['mag:', 'pub:dars']);
         return NextResponse.json({ success: true, data: existing });
-    } catch {
+    } catch (error) {
+        console.error('Update issue error:', error);
         return NextResponse.json({ success: false, error: 'Failed to update issue' }, { status: 500 });
     }
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'editor']);
+    const session = await requireRole(['admin', 'chief_editor']);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -115,6 +169,15 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
         }
 
         await Article.updateMany({ issueId: id }, { $unset: { issueId: '' } });
+        await recordAuditLog({
+            session,
+            action: 'issue_deleted',
+            targetType: 'Issue',
+            targetId: id,
+            details: deleted.title,
+        });
+
+        invalidateCachePrefixes(['mag:', 'pub:dars']);
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to delete issue' }, { status: 500 });

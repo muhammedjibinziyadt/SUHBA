@@ -5,6 +5,7 @@ import { requireRole } from '@/lib/auth';
 import { ensureDefaultCategories } from '@/lib/default-categories';
 import { cleanString, slugify } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET(req: Request) {
     try {
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
             details: created.nameMl || created.name,
         });
 
+        invalidateCachePrefixes(['mag:']);
         return NextResponse.json({ success: true, data: created }, { status: 201 });
     } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : 'Failed to create category';

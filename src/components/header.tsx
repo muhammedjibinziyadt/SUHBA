@@ -55,7 +55,7 @@ export default function Header() {
                 "mx-auto max-w-7xl flex items-center justify-between transition-all duration-300",
                 isScrolled ? "" : "bg-white/50 dark:bg-black/20 backdrop-blur-sm rounded-full px-6 py-2 border border-white/20"
             )}>
-                <Link href="/" className="flex items-center gap-2 group">
+                <Link href="/" prefetch={true} className="flex items-center gap-2 group">
                     <div className="relative w-8 h-8 md:w-10 md:h-10 overflow-hidden rounded-full bg-white p-1 border border-emerald-500/20 group-hover:border-emerald-500/50 transition-colors">
                         <Image
                             src="/logo.png"
@@ -75,6 +75,7 @@ export default function Header() {
                         <Link
                             key={item.href}
                             href={item.href}
+                            prefetch={true}
                             className={cn(
                                 "px-4 py-2 rounded-full text-sm font-medium transition-all duration-200",
                                 pathname === item.href
@@ -103,7 +104,7 @@ export default function Header() {
                         ))}
                     </div>
 
-                    <Link href="/contact" className="hidden sm:flex items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-2.5 rounded-full text-sm font-medium hover:scale-105 transition-transform shadow-lg hover:shadow-xl">
+                    <Link href="/contact" prefetch={true} className="hidden sm:flex items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-2.5 rounded-full text-sm font-medium hover:scale-105 transition-transform shadow-lg hover:shadow-xl">
                         <span>Join Us</span>
                         <ArrowRight className="w-4 h-4" />
                     </Link>
@@ -132,6 +133,7 @@ export default function Header() {
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    prefetch={true}
                                     onClick={() => setIsMobileMenuOpen(false)}
                                     className={cn(
                                         "flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all",

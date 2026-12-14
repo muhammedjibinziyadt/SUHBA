@@ -3,6 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Announcement } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET(req: Request) {
     try {
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
             createdAt: new Date(),
         });
 
+        invalidateCachePrefixes(['pub:announcements']);
         return NextResponse.json({ success: true, data: newAnnouncement }, { status: 201 });
     } catch (error) {
         console.error('Error creating announcement:', error);

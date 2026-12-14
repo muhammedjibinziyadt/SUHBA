@@ -3,6 +3,7 @@ import dbConnect from '@/lib/db';
 import { Dars } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl, slugify } from '@/lib/validation';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET(req: Request) {
     try {
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
             createdAt: new Date(),
         });
 
+        invalidateCachePrefixes(['pub:dars', 'mag:']);
         return NextResponse.json({ success: true, data: created }, { status: 201 });
     } catch (error: unknown) {
         console.error('Error creating Dars:', error);

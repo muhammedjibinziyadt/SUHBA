@@ -7,6 +7,7 @@ import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import BannerSection, { type BannerItem } from "@/components/sections/BannerSection";
 import dbConnect from "@/lib/db";
 import { Banner } from "@/lib/models";
+import { cachedQuery } from "@/lib/server-cache";
 import { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -17,19 +18,24 @@ export const metadata: Metadata = {
 };
 
 async function getActiveBanners(): Promise<BannerItem[]> {
-  try {
-    await dbConnect();
-    const banners = await Banner.find({ isActive: true }).sort({ createdAt: -1 }).lean();
-    return banners.map((b) => ({
-      _id: String(b._id),
-      imageUrl: b.imageUrl,
-      link: b.link || undefined,
-      title: b.title || undefined,
-    }));
-  } catch (error) {
-    console.error("SSR banners load failed:", error);
-    return [];
-  }
+  return cachedQuery("pub:home:banners", 60, async () => {
+    try {
+      await dbConnect();
+      const banners = await Banner.find({ isActive: true })
+        .select("imageUrl link title")
+        .sort({ createdAt: -1 })
+        .lean();
+      return banners.map((b) => ({
+        _id: String(b._id),
+        imageUrl: b.imageUrl,
+        link: b.link || undefined,
+        title: b.title || undefined,
+      }));
+    } catch (error) {
+      console.error("SSR banners load failed:", error);
+      return [];
+    }
+  });
 }
 
 export default async function Home() {

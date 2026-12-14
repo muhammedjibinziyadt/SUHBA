@@ -12,10 +12,19 @@ export const DEFAULT_MAGAZINE_CATEGORIES = [
     { name: 'Students Corner', nameMl: 'വിദ്യാർത്ഥി കോർണർ', slug: 'students-corner', order: 8 },
 ];
 
+const globalCatFlag = globalThis as typeof globalThis & {
+    __suhbaDefaultCategoriesChecked?: boolean;
+};
+
 export async function ensureDefaultCategories() {
+    if (globalCatFlag.__suhbaDefaultCategoriesChecked) return;
+
     await dbConnect();
     const count = await Category.countDocuments({});
-    if (count > 0) return;
+    if (count > 0) {
+        globalCatFlag.__suhbaDefaultCategoriesChecked = true;
+        return;
+    }
 
     await Category.insertMany(
         DEFAULT_MAGAZINE_CATEGORIES.map((c) => ({
@@ -25,4 +34,5 @@ export async function ensureDefaultCategories() {
         })),
         { ordered: false }
     ).catch(() => {});
+    globalCatFlag.__suhbaDefaultCategoriesChecked = true;
 }

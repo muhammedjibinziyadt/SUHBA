@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   
   // Performance optimizations
   compress: true,
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'framer-motion'],
+  },
   
   // Enable static generation where possible
   output: 'standalone',

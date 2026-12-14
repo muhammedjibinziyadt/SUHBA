@@ -6,10 +6,10 @@ import { hashPassword } from '@/lib/password';
 import { cleanString, isValidObjectId } from '@/lib/validation';
 import type { UserRole } from '@/lib/jwt';
 
-const ALLOWED_ROLES = new Set<UserRole>(['admin', 'editor', 'coordinator', 'student']);
+const ALLOWED_ROLES = new Set<UserRole>(['admin', 'chief_editor', 'editor', 'coordinator', 'student', 'reader']);
 
-export async function GET() {
-    const session = await requireRole(['admin', 'coordinator']);
+export async function GET(req: Request) {
+    const session = await requireRole(['admin', 'chief_editor', 'coordinator']);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -17,6 +17,8 @@ export async function GET() {
     try {
         await dbConnect();
         const query: Record<string, unknown> = {};
+        const { searchParams } = new URL(req.url);
+        const roleFilter = cleanString(searchParams.get('role'), 30);
 
         if (session.role === 'coordinator') {
             if (!session.darsId) {
@@ -24,6 +26,8 @@ export async function GET() {
             }
             query.role = 'student';
             query.darsId = session.darsId;
+        } else if (roleFilter && ALLOWED_ROLES.has(roleFilter as UserRole)) {
+            query.role = roleFilter;
         }
 
         const users = await User.find(query)

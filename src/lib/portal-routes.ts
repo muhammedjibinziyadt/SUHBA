@@ -1,4 +1,12 @@
-const PORTAL_PREFIXES = ['/admin', '/editorial', '/coordinator', '/student', '/portal'];
+const PORTAL_PREFIXES = [
+    '/admin',
+    '/editorial',
+    '/coordinator',
+    '/student',
+    '/portal',
+    '/magazine/coordinator',
+    '/magazine/editor',
+];
 
 /**
  * Returns true when the current pathname belongs to a dark portal/dashboard route

@@ -4,6 +4,7 @@ import { Author } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
     const session = await requireRole(['admin', 'chief_editor', 'editor']);
@@ -55,6 +56,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             details: updated.name,
         });
 
+        invalidateCachePrefixes(['mag:']);
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to update author' }, { status: 500 });
@@ -79,6 +81,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
             return NextResponse.json({ success: false, error: 'Author not found' }, { status: 404 });
         }
 
+        invalidateCachePrefixes(['mag:']);
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to delete author' }, { status: 500 });

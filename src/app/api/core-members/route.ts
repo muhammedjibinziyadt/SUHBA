@@ -4,6 +4,7 @@ import dbConnect from '@/lib/db';
 import { CoreMember } from '@/lib/models';
 import { INITIAL_CORE_MEMBERS } from '@/data/seed-data';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 const ALLOWED_CATEGORIES = new Set(['leadership', 'secretaries', 'coordinators']);
 
@@ -80,6 +81,7 @@ export async function POST(req: Request) {
             ...parsed.data,
             createdAt: new Date(),
         });
+        invalidateCachePrefixes(['pub:core:members']);
         return NextResponse.json({ success: true, data: newMember }, { status: 201 });
     } catch (error) {
         console.error('Error creating core member:', error);

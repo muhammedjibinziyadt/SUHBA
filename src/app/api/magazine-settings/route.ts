@@ -4,6 +4,7 @@ import { MagazineSettings } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
+import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function GET() {
     try {
@@ -69,6 +70,7 @@ export async function PUT(req: Request) {
             details: updated.magazineName,
         });
 
+        invalidateCachePrefixes(['mag:']);
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to update magazine settings' }, { status: 500 });

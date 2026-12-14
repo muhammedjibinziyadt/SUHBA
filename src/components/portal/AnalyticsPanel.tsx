@@ -4,12 +4,17 @@ import { useEffect, useState } from 'react';
 import { BarChart3, BookOpen, Eye, FileText, Loader2, Search, Users } from 'lucide-react';
 
 interface AnalyticsData {
+    totalDars: number;
+    activeDars: number;
+    totalCoordinators: number;
+    activeStudents: number;
+    totalAuthors: number;
     totalArticles: number;
     publishedArticles: number;
+    approvedArticles: number;
     pendingReviewArticles: number;
+    totalIssues: number;
     publishedIssues: number;
-    activeDars: number;
-    activeStudents: number;
     totalViews: number;
     topArticles: Array<{
         _id: string;
@@ -57,17 +62,21 @@ export default function AnalyticsPanel() {
     }
 
     const stats = [
-        { label: 'Total Views', value: data.totalViews, icon: Eye },
-        { label: 'Published Articles', value: data.publishedArticles, icon: FileText },
+        { label: 'Total Dars', value: data.totalDars ?? data.activeDars, icon: Users },
+        { label: 'Coordinators', value: data.totalCoordinators ?? 0, icon: Users },
+        { label: 'Students', value: data.activeStudents, icon: Users },
+        { label: 'Authors', value: data.totalAuthors ?? 0, icon: Users },
+        { label: 'Total Articles', value: data.totalArticles, icon: FileText },
         { label: 'Pending Review', value: data.pendingReviewArticles, icon: BarChart3 },
-        { label: 'Published Issues', value: data.publishedIssues, icon: BookOpen },
-        { label: 'Active Students', value: data.activeStudents, icon: Users },
-        { label: 'Active Dars', value: data.activeDars, icon: Users },
+        { label: 'Approved', value: data.approvedArticles ?? 0, icon: FileText },
+        { label: 'Published Articles', value: data.publishedArticles, icon: FileText },
+        { label: 'Total Issues', value: data.totalIssues ?? data.publishedIssues, icon: BookOpen },
+        { label: 'Readers / Views', value: data.totalViews, icon: Eye },
     ];
 
     return (
         <div className="space-y-8">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 {stats.map((stat) => (
                     <div
                         key={stat.label}

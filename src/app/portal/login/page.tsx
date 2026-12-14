@@ -13,9 +13,11 @@ interface DarsOption {
 
 const ROLE_HOME: Record<string, string> = {
     admin: '/admin/dashboard',
-    editor: '/editorial',
-    coordinator: '/coordinator',
+    chief_editor: '/magazine/editor/dashboard',
+    editor: '/magazine/editor/dashboard',
+    coordinator: '/magazine/coordinator/dashboard',
     student: '/student',
+    reader: '/magazine',
 };
 
 export default function PortalLoginPage() {
