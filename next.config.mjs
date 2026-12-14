@@ -1,11 +1,8 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-  /* config options here */
-  
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   // Optimize for SSR
   reactStrictMode: true,
-  
+
   // Image optimization
   images: {
     formats: ['image/webp'],
@@ -17,13 +14,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  
+
   // Performance optimizations
   compress: true,
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
-  
+
   // Enable static generation where possible
   output: 'standalone',
 };
