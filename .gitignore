@@ -36,13 +36,6 @@ yarn-error.log*
 # vercel
 .vercel
 
-# cloudflare / vinext
-.cloudflare/
-.wrangler/
-.vinext/
-/dist/
-worker-configuration.d.ts
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts

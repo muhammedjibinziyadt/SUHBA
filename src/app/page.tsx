@@ -1,9 +1,6 @@
-import FacultySection from "@/components/sections/FacultySection";
 import AboutSection from "@/components/sections/AboutSection";
 import HeroSection from "@/components/sections/HeroSection";
 import StatsSection from "@/components/sections/StatsSection";
-import CTASection from "@/components/sections/CTASection";
-import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import BannerSection, { type BannerItem } from "@/components/sections/BannerSection";
 import dbConnect from "@/lib/db";
 import { Banner } from "@/lib/models";
@@ -53,9 +50,6 @@ export default function Home() {
       </Suspense>
       <AboutSection />
       <StatsSection />
-      <FacultySection />
-      <TestimonialsSection />
-      <CTASection />
     </main>
   );
 }

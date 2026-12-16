@@ -7,15 +7,10 @@ const eslintConfig = defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
-    ".cloudflare/**",
-    ".vinext/**",
-    ".wrangler/**",
-    "dist/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "verify-ssr.cjs",
-    "worker-configuration.d.ts",
+    "verify-ssr.js",
   ]),
   {
     rules: {

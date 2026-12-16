@@ -2,12 +2,12 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Award, BookOpen, Calendar, Globe, Heart, Users } from 'lucide-react'
+import { BookOpen, Calendar, Users } from 'lucide-react'
 
 const stats = [
   {
     label: "സജീവ വിദ്യാർത്ഥികൾ",
-    value: "2000+",
+    value: "940",
     desc: "വിജ്ഞാന മികവിലേക്ക്",
     icon: Users
   },
@@ -19,27 +19,9 @@ const stats = [
   },
   {
     label: "ദർസുകൾ",
-    value: "15+",
+    value: "42",
     desc: "സുഫ്ഫ ദർസ് കേന്ദ്രങ്ങൾ",
     icon: BookOpen
-  },
-  {
-    label: "നേടിയ പുരസ്കാരങ്ങൾ",
-    value: "25+",
-    desc: "സംസ്ഥാന-ദേശീയ തലത്തിൽ",
-    icon: Award
-  },
-  {
-    label: "സേവന വർഷങ്ങൾ",
-    value: "39",
-    desc: "തുടർച്ചയായ പാരമ്പര്യം",
-    icon: Globe
-  },
-  {
-    label: "സമൂഹം",
-    value: "10K+",
-    desc: "സ്പർശിച്ച ജീവിതങ്ങൾ",
-    icon: Heart
   }
 ]
 
@@ -47,7 +29,7 @@ const StatsSection = () => {
   return (
     <section className="py-24 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800">
       <div className="container mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 gap-y-12">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 gap-y-12 max-w-4xl mx-auto">
           {stats.map((stat, index) => (
             <motion.div
               key={index}

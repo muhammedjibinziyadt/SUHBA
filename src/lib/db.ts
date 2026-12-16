@@ -23,7 +23,7 @@ async function connectWithDnsFallback(uri: string): Promise<typeof mongoose> {
     try {
         dns.setDefaultResultOrder('ipv4first');
     } catch {
-        // Ignore on Workers / runtimes where DNS ordering isn't configurable
+        // Ignore on unsupported runtimes
     }
 
     try {
@@ -44,12 +44,7 @@ async function connectWithDnsFallback(uri: string): Promise<typeof mongoose> {
         }
 
         // Retry SRV lookup using public DNS resolvers when local DNS blocks/refuses SRV queries
-        try {
-            dns.setServers(['8.8.8.8', '1.1.1.1']);
-        } catch {
-            // Cloudflare Workers nodejs_compat may not expose dns.setServers
-            throw error;
-        }
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
         return await mongoose.connect(uri, CONNECT_OPTIONS);
     }
 }

@@ -1,25 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import { ImageResponse } from 'next/og';
-import { SITE_URL } from '@/lib/site-config';
 
 export const OG_IMAGE_SIZE = {
     width: 1200,
     height: 630,
 };
 
-function getLogoSrc(): string {
-    try {
-        const logoBuffer = fs.readFileSync(path.join(process.cwd(), 'public', 'logo.png'));
-        return `data:image/png;base64,${logoBuffer.toString('base64')}`;
-    } catch {
-        // Cloudflare Workers runtime serves public assets over HTTPS rather than local disk
-        return `${SITE_URL}/logo.png`;
-    }
-}
-
 export function renderBrandOgImage() {
-    const logoSrc = getLogoSrc();
+    const logoBuffer = fs.readFileSync(path.join(process.cwd(), 'public', 'logo.png'));
+    const logoBase64 = `data:image/png;base64,${logoBuffer.toString('base64')}`;
 
     return new ImageResponse(
         (
@@ -50,7 +40,7 @@ export function renderBrandOgImage() {
                         boxShadow: '0 20px 50px rgba(0,0,0,0.35)',
                     }}
                 >
-                    <img src={logoSrc} alt="SUHBA Logo" width={128} height={128} style={{ objectFit: 'contain' }} />
+                    <img src={logoBase64} alt="SUHBA Logo" width={128} height={128} style={{ objectFit: 'contain' }} />
                 </div>
                 <div
                     style={{

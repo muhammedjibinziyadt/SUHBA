@@ -230,25 +230,25 @@ export default function DarsSection({ darsList = [] }: { darsList?: PublicDarsIt
                                         </div>
 
                                         <div className="p-3.5">
-                                            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-[1.35] truncate" title={dars.name}>
+                                            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-[1.4] break-words">
                                                 {dars.name}
                                             </h3>
 
                                             <div className="space-y-1.5 text-xs">
                                                 {dars.usthadName && (
-                                                    <p className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 min-w-0" title={dars.usthadName}>
-                                                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                                        <span className="truncate font-medium">{dars.usthadName}</span>
+                                                    <p className="flex items-start gap-1.5 text-slate-700 dark:text-slate-300">
+                                                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                                                        <span className="font-medium leading-[1.4] break-words">{dars.usthadName}</span>
                                                     </p>
                                                 )}
 
                                                 {dars.phoneNumber && (
-                                                    <p className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 min-w-0">
+                                                    <p className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                                                         <Phone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                                         <a
                                                             href={`tel:${dars.phoneNumber}`}
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="font-medium truncate hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                                                            className="font-medium text-[11px] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                                                         >
                                                             {dars.phoneNumber}
                                                         </a>
