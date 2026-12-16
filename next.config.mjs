@@ -1,3 +1,7 @@
+const isVinext =
+  process.argv.some((arg) => /(?:^|[\\/])(vite|vinext|cf)(?:$|[.\\/-])/i.test(arg)) ||
+  Boolean(process.env.WORKERS_CI);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Optimize for SSR
@@ -21,8 +25,8 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
 
-  // Enable static generation where possible
-  output: 'standalone',
+  // Keep standalone for Next.js while letting vinext emit Cloudflare Workers output
+  ...(isVinext ? {} : { output: 'standalone' }),
 };
 
 export default nextConfig;
