@@ -35,6 +35,7 @@ interface UserRecord {
 
 const ROLE_LABELS: Record<UserRole, string> = {
     admin: 'Super Admin',
+    magazine_admin: 'Magazine Admin',
     chief_editor: 'Chief Editor',
     editor: 'Editor',
     media_manager: 'Media Manager',

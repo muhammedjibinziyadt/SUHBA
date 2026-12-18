@@ -9,7 +9,7 @@ import {
 export async function middleware(req: NextRequest) {
     const pathname = req.nextUrl.pathname;
 
-    if (pathname === '/admin/login') {
+    if (pathname === '/admin/login' || pathname === '/admin/magazine') {
         return NextResponse.next();
     }
 
@@ -18,7 +18,10 @@ export async function middleware(req: NextRequest) {
         const session = token ? await verifySessionToken(token) : null;
 
         if (!session || !COMMITTEE_ROLES.includes(session.role)) {
-            return NextResponse.redirect(new URL('/admin/login', req.url));
+            const loginPath = pathname.startsWith('/admin/magazine/')
+                ? '/admin/magazine'
+                : '/admin/login';
+            return NextResponse.redirect(new URL(loginPath, req.url));
         }
 
         const response = NextResponse.next();

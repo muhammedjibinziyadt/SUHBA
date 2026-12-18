@@ -20,13 +20,13 @@ export default function AdminLogin() {
             const res = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password }),
+                body: JSON.stringify({ username, password, portal: 'main' }),
             });
             const json = await res.json();
             if (!res.ok || !json.success) {
                 throw new Error(json.error || 'Invalid credentials');
             }
-            router.push('/admin/dashboard');
+            router.push(json?.data?.redirectTo || '/admin/dashboard');
             router.refresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Sign in failed');
@@ -44,9 +44,9 @@ export default function AdminLogin() {
                     </div>
                 </div>
 
-                <h1 className="text-2xl font-bold text-white text-center mb-1.5">Committee Admin</h1>
+                <h1 className="text-2xl font-bold text-white text-center mb-1.5">Main Admin Login</h1>
                 <p className="text-slate-400 text-center mb-7 text-xs">
-                    Authorized SUHBA Editorial Committee access only
+                    SUHBA Super Admin Control Panel access only
                 </p>
 
                 <form onSubmit={handleLogin} className="space-y-4">
@@ -60,7 +60,7 @@ export default function AdminLogin() {
                             autoComplete="username"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
-                            placeholder="Committee username"
+                            placeholder="Main admin username"
                             className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
                         />
                     </div>
@@ -96,13 +96,19 @@ export default function AdminLogin() {
                     </button>
                 </form>
 
-                <div className="mt-6 pt-4 border-t border-slate-800 text-center">
+                <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between gap-2 text-xs">
                     <Link
                         href="/magazine"
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-400 transition-colors"
+                        className="inline-flex items-center gap-1.5 text-slate-500 hover:text-emerald-400 transition-colors"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>Back to Public Magazine</span>
+                        <span>Public Magazine</span>
+                    </Link>
+                    <Link
+                        href="/admin/magazine"
+                        className="text-emerald-500 hover:text-emerald-400 font-medium transition-colors"
+                    >
+                        Magazine Login
                     </Link>
                 </div>
             </div>

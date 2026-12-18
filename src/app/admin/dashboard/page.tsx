@@ -1,148 +1,41 @@
-'use client';
-
-import { useEffect, useMemo, useState } from 'react';
-import {
-    Activity,
-    Home as HomeIcon,
-    Loader2,
-    LogOut,
-    Shield,
-} from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import MagazineAdminModule from '@/components/portal/MagazineAdminModule';
-import type { PermissionKey, SessionPayload } from '@/lib/jwt';
+import { redirect } from 'next/navigation';
+import { ShieldAlert } from 'lucide-react';
+import { getSession } from '@/lib/auth';
+import MainAdminPanel from '@/components/portal/MainAdminPanel';
 
-export default function AdminDashboard() {
-    const [session, setSession] = useState<SessionPayload | null>(null);
-    const [loadingSession, setLoadingSession] = useState(true);
-    const router = useRouter();
+export const dynamic = 'force-dynamic';
 
-    useEffect(() => {
-        let active = true;
-        fetch('/api/auth/me')
-            .then((r) => {
-                if (r.status === 401) {
-                    router.replace('/admin/login');
-                    return null;
-                }
-                return r.json();
-            })
-            .then((json) => {
-                if (!active || !json) return;
-                if (json.success && json.data) {
-                    setSession(json.data);
-                } else {
-                    router.replace('/admin/login');
-                }
-            })
-            .catch(() => {
-                if (active) router.replace('/admin/login');
-            })
-            .finally(() => {
-                if (active) setLoadingSession(false);
-            });
-        return () => {
-            active = false;
-        };
-    }, [router]);
+export default async function AdminDashboardPage() {
+    const session = await getSession();
 
-    const permissions: PermissionKey[] = useMemo(() => {
-        if (!session) return [];
-        if (session.role === 'admin') {
-            return [
-                'articles',
-                'issues',
-                'publish',
-                'categories',
-                'authors',
-                'dars',
-                'media',
-                'site_content',
-                'settings',
-                'users',
-                'audit',
-                'analytics',
-            ];
-        }
-        return session.permissions || [];
-    }, [session]);
+    if (!session) {
+        redirect('/admin/login');
+    }
 
-    const handleLogout = async () => {
-        try {
-            await fetch('/api/auth/logout', { method: 'POST' });
-        } catch (err) {
-            console.error('Logout error:', err);
-        }
-        router.push('/admin/login');
-        router.refresh();
-    };
-
-    if (loadingSession) {
+    if (session.role !== 'admin') {
         return (
-            <div className="font-outfit min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />
-                <span>Verifying committee session...</span>
+            <div className="font-outfit min-h-screen bg-slate-950 text-slate-200 flex items-center justify-center p-6">
+                <div className="max-w-md w-full bg-slate-900 border border-red-500/30 rounded-2xl p-8 text-center space-y-4">
+                    <div className="w-12 h-12 rounded-2xl bg-red-500/10 text-red-400 flex items-center justify-center mx-auto">
+                        <ShieldAlert className="w-6 h-6" />
+                    </div>
+                    <h1 className="text-xl font-bold text-white">Access Denied (403)</h1>
+                    <p className="text-sm text-slate-400">
+                        Main Admin Dashboard is strictly restricted to Super Admin. Magazine Committee accounts only have access to the Magazine CMS.
+                    </p>
+                    <div className="pt-2">
+                        <Link
+                            href="/admin/magazine/dashboard"
+                            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+                        >
+                            Open Magazine CMS
+                        </Link>
+                    </div>
+                </div>
             </div>
         );
     }
 
-    if (!session) return null;
-
-    return (
-        <div className="font-outfit min-h-screen bg-slate-950 text-slate-200">
-            <nav className="bg-slate-900 border-b border-slate-800 p-4">
-                <div className="container mx-auto flex flex-col lg:flex-row justify-between items-center gap-4">
-                    <div className="flex items-center gap-3">
-                        <Activity className="text-emerald-500" />
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-lg font-bold text-white leading-tight">
-                                    SUHBA Magazine CMS
-                                </h1>
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                                    MAGAZINE CMS
-                                </span>
-                            </div>
-                            <p className="text-[11px] text-slate-400">
-                                {session.name} •{' '}
-                                <span className="uppercase text-emerald-400 font-semibold">
-                                    {session.role.replace(/_/g, ' ')}
-                                </span>
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-center gap-3">
-                        {session.role === 'admin' && (
-                            <Link
-                                href="/admin/main"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-xs font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors"
-                            >
-                                <Shield className="w-3.5 h-3.5" />
-                                <span>Main Admin Panel</span>
-                            </Link>
-                        )}
-                        <Link
-                            href="/magazine"
-                            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
-                        >
-                            <HomeIcon className="w-4 h-4" /> Public Site
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
-                        >
-                            <LogOut className="w-4 h-4" /> Logout
-                        </button>
-                    </div>
-                </div>
-            </nav>
-
-            <main className="container mx-auto p-4 sm:p-8">
-                <MagazineAdminModule permissions={permissions} />
-            </main>
-        </div>
-    );
+    return <MainAdminPanel adminName={session.name} adminRole={session.role} />;
 }

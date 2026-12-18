@@ -111,7 +111,7 @@ const UserSchema = new Schema({
     passwordHash: { type: String, required: true },
     role: {
         type: String,
-        enum: ['admin', 'chief_editor', 'editor', 'media_manager', 'content_manager'],
+        enum: ['admin', 'magazine_admin', 'chief_editor', 'editor', 'media_manager', 'content_manager'],
         required: true,
     },
     permissions: { type: [String], default: [] },
@@ -124,7 +124,7 @@ const UserSchema = new Schema({
 
 if (models.User) {
     const roleEnum = (models.User.schema.path('role') as { enumValues?: string[] } | undefined)?.enumValues;
-    if (!roleEnum || !roleEnum.includes('media_manager') || !models.User.schema.path('tokenVersion')) {
+    if (!roleEnum || !roleEnum.includes('magazine_admin') || !models.User.schema.path('tokenVersion')) {
         delete models.User;
     }
 }

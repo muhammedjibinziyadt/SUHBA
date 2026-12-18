@@ -5,6 +5,7 @@ export const PORTAL_COOKIE_NAME = 'suhba_session';
 
 export type UserRole =
     | 'admin'
+    | 'magazine_admin'
     | 'chief_editor'
     | 'editor'
     | 'media_manager'
@@ -12,6 +13,7 @@ export type UserRole =
 
 export const COMMITTEE_ROLES: UserRole[] = [
     'admin',
+    'magazine_admin',
     'chief_editor',
     'editor',
     'media_manager',
@@ -49,6 +51,7 @@ export const ALL_PERMISSIONS: PermissionKey[] = [
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
     admin: ALL_PERMISSIONS,
+    magazine_admin: ['articles', 'issues', 'publish', 'categories', 'authors', 'media', 'analytics', 'audit'],
     chief_editor: ['articles', 'issues', 'publish', 'categories', 'authors', 'media', 'analytics', 'audit'],
     editor: ['articles', 'issues', 'categories', 'authors', 'media', 'analytics'],
     media_manager: ['media'],

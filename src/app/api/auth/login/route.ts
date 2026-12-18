@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import dbConnect from '@/lib/db';
 import { User } from '@/lib/models';
 import { hashPassword, verifyPassword } from '@/lib/password';
+import { ensureProvisionedAdminAccounts } from '@/lib/provision-admins';
 import {
     ADMIN_COOKIE_NAME,
     ALL_PERMISSIONS,
@@ -61,19 +62,23 @@ export async function POST(req: Request) {
         }
 
         await dbConnect();
+        await ensureProvisionedAdminAccounts();
 
-        const envAdminUsername = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
-        const envAdminPassword = process.env.ADMIN_PASSWORD || '';
-        const envAdminName = process.env.ADMIN_NAME?.trim() || 'Super Admin';
-        const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() || '';
+        const portal = body?.portal === 'main' || body?.portal === 'magazine' ? body.portal : null;
 
         let user = await User.findOne({
             $or: [{ username: identifier }, { email: identifier }],
         });
 
-        // Secure environment-based bootstrap for initial Super Admin if no DB record exists yet
+        const envAdminUsername = (process.env.MAIN_ADMIN_USERNAME || process.env.ADMIN_USERNAME || '').trim().toLowerCase();
+        const envAdminPassword = process.env.MAIN_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || '';
+        const envAdminName = process.env.ADMIN_NAME?.trim() || 'Super Admin';
+        const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() || '';
+
+        // Fallback bootstrap if needed
         if (
             !user &&
+            envAdminUsername &&
             envAdminPassword &&
             identifier === envAdminUsername &&
             safeStringCompare(password, envAdminPassword)
@@ -110,6 +115,20 @@ export async function POST(req: Request) {
         if (!COMMITTEE_ROLES.includes(role)) {
             return NextResponse.json(
                 { success: false, error: 'Only authorized editorial committee accounts may sign in' },
+                { status: 403 }
+            );
+        }
+
+        if (portal === 'main' && role !== 'admin') {
+            return NextResponse.json(
+                { success: false, error: 'Main Admin portal is restricted to Super Admin. Use /admin/magazine for Editorial Committee login.' },
+                { status: 403 }
+            );
+        }
+
+        if (portal === 'magazine' && role === 'admin') {
+            return NextResponse.json(
+                { success: false, error: 'Please use /admin/login for Main Super Admin login.' },
                 { status: 403 }
             );
         }
@@ -162,6 +181,7 @@ export async function POST(req: Request) {
                 username: user.username,
                 role,
                 permissions: effectivePermissions,
+                redirectTo: role === 'admin' ? '/admin/dashboard' : '/admin/magazine/dashboard',
             },
         });
     } catch (error) {

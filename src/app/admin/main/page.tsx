@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldAlert } from 'lucide-react';
 import { getSession } from '@/lib/auth';
-import MainAdminPanel from '@/components/portal/MainAdminPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +25,7 @@ export default async function MainAdminPage() {
                     </p>
                     <div className="pt-2">
                         <Link
-                            href="/admin/dashboard"
+                            href="/admin/magazine/dashboard"
                             className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
                         >
                             Return to Magazine CMS
@@ -37,5 +36,5 @@ export default async function MainAdminPage() {
         );
     }
 
-    return <MainAdminPanel adminName={session.name} adminRole={session.role} />;
+    redirect('/admin/dashboard');
 }
