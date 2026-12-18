@@ -110,6 +110,9 @@ export async function PUT(
         if (typeof body?.priority === 'number' && Number.isFinite(body.priority)) {
             update.priority = body.priority;
         }
+        if (typeof body?.isActive === 'boolean') {
+            update.isActive = body.isActive;
+        }
 
         const updated = await CoreMember.findByIdAndUpdate(id, update, { new: true });
 

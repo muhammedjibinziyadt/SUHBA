@@ -23,11 +23,14 @@ const BannerSchema = new Schema({
     imageUrl: { type: String, required: true },
     link: { type: String },
     title: { type: String },
+    order: { type: Number, default: 0 },
+    startDate: { type: Date },
+    endDate: { type: Date },
     isActive: { type: Boolean, default: true },
     createdAt: { type: Date, default: Date.now },
 });
 
-const Banner = registerModel('Banner', BannerSchema);
+const Banner = registerModel('Banner', BannerSchema, 'order');
 
 const CoreMemberSchema = new Schema({
     name: { type: String, required: true },
@@ -42,10 +45,11 @@ const CoreMemberSchema = new Schema({
     responsibilities: { type: [String], default: [] },
     color: { type: String, default: 'from-blue-500 to-indigo-600' },
     priority: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: true },
     createdAt: { type: Date, default: Date.now },
 });
 
-const CoreMember = registerModel('CoreMember', CoreMemberSchema);
+const CoreMember = registerModel('CoreMember', CoreMemberSchema, 'isActive');
 
 const PrebookSchema = new Schema({
     bookingId: { type: String, required: true, unique: true },
@@ -548,10 +552,34 @@ const MagazineSettingsSchema = new Schema({
         ],
         default: [],
     },
+    heroConfig: { type: Schema.Types.Mixed, default: undefined },
+    aboutConfig: { type: Schema.Types.Mixed, default: undefined },
+    statsConfig: { type: Schema.Types.Mixed, default: undefined },
+    homeSectionsConfig: { type: Schema.Types.Mixed, default: undefined },
+    headerConfig: { type: Schema.Types.Mixed, default: undefined },
+    designConfig: { type: Schema.Types.Mixed, default: undefined },
+    prebookConfig: { type: Schema.Types.Mixed, default: undefined },
+    analyticsId: { type: String, default: '' },
     updatedAt: { type: Date, default: Date.now },
 });
 
-const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema, 'websiteName');
+const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema, 'heroConfig');
+
+const SitePageSchema = new Schema({
+    title: { type: String, required: true },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    pageType: { type: String, enum: ['builtin', 'custom'], default: 'custom' },
+    contentHtml: { type: String, default: '' },
+    featuredImage: { type: String, default: '' },
+    seoTitle: { type: String, default: '' },
+    metaDescription: { type: String, default: '' },
+    isVisible: { type: Boolean, default: true },
+    status: { type: String, enum: ['draft', 'published'], default: 'draft' },
+    createdAt: { type: Date, default: Date.now },
+    updatedAt: { type: Date, default: Date.now },
+});
+
+const SitePage = registerModel('SitePage', SitePageSchema);
 
 const NewsletterSubscriberSchema = new Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -588,6 +616,7 @@ export {
     AnalyticsEvent,
     AuditLog,
     MagazineSettings,
+    SitePage,
     NewsletterSubscriber,
     RateLimit,
 };

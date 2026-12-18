@@ -7,6 +7,7 @@ import { cleanString, sanitizeUrl } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 import { normalizeSiteSocialContact } from '@/lib/site-settings';
+import { normalizeWebsiteCms } from '@/lib/website-cms';
 
 export async function GET() {
     try {
@@ -17,6 +18,7 @@ export async function GET() {
             settings = created.toObject();
         }
         const normalizedSocial = normalizeSiteSocialContact(settings as Record<string, unknown>);
+        const normalizedCms = normalizeWebsiteCms(settings as Record<string, unknown>);
         return NextResponse.json({
             success: true,
             data: {
@@ -25,6 +27,7 @@ export async function GET() {
                 contactPhones: normalizedSocial.contactPhones,
                 organizationAddress: normalizedSocial.organizationAddress,
                 socialLinks: normalizedSocial.socialLinks,
+                ...normalizedCms,
             },
         });
     } catch (error) {
@@ -95,6 +98,29 @@ export async function PUT(req: Request) {
             update.organizationAddress = body.organizationAddress.map((a: unknown) => cleanString(a, 180)).filter(Boolean);
         }
         if (body?.footerText !== undefined) update.footerText = cleanString(body.footerText, 240);
+        if (body?.analyticsId !== undefined) update.analyticsId = cleanString(body.analyticsId, 80);
+
+        if (body?.heroConfig && typeof body.heroConfig === 'object') {
+            update.heroConfig = body.heroConfig;
+        }
+        if (body?.aboutConfig && typeof body.aboutConfig === 'object') {
+            update.aboutConfig = body.aboutConfig;
+        }
+        if (body?.statsConfig && typeof body.statsConfig === 'object') {
+            update.statsConfig = body.statsConfig;
+        }
+        if (Array.isArray(body?.homeSectionsConfig)) {
+            update.homeSectionsConfig = body.homeSectionsConfig;
+        }
+        if (body?.headerConfig && typeof body.headerConfig === 'object') {
+            update.headerConfig = body.headerConfig;
+        }
+        if (body?.designConfig && typeof body.designConfig === 'object') {
+            update.designConfig = body.designConfig;
+        }
+        if (body?.prebookConfig && typeof body.prebookConfig === 'object') {
+            update.prebookConfig = body.prebookConfig;
+        }
 
         if (body?.contactEmail !== undefined) {
             const email = cleanString(body.contactEmail, 160);

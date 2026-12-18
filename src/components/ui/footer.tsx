@@ -8,10 +8,9 @@ import { CopyableEmailBadge, SocialLinksRow } from '@/components/SocialLinksRow'
 
 export default function Footer() {
     const pathname = usePathname()
-    const { contactEmail, socialLinks } = useSiteSettings()
-    const currentYear = new Date().getFullYear()
+    const { contactEmail, socialLinks, footerText, designConfig } = useSiteSettings()
 
-    if (isPortalPath(pathname)) return null
+    if (isPortalPath(pathname) || designConfig.footerVisible === false) return null
 
     const scrollToTop = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -21,7 +20,7 @@ export default function Footer() {
         <footer className="bg-slate-100/90 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
             <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
                 <p className="text-xs text-slate-500 dark:text-slate-400 text-center md:text-left">
-                    © Copyright {currentYear} - SUHBA. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.
+                    {footerText || `© Copyright ${new Date().getFullYear()} - SUHBA. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.`}
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-5">

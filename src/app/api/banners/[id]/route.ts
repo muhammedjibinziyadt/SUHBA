@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
-import { getSession, hasPermission } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
+import { recordAuditLog } from '@/lib/audit';
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await getSession();
-    if (!session || (!hasPermission(session, 'site_content') && !hasPermission(session, 'media'))) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
     }
 
     try {
@@ -24,7 +26,15 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
+        await recordAuditLog({
+            session: auth.session,
+            action: 'banner_deleted',
+            targetType: 'Banner',
+            targetId: id,
+            details: deleted.title || deleted.imageUrl,
+        });
         invalidateCachePrefixes(['pub:home:banners', 'api:banners']);
+        revalidatePath('/');
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
@@ -32,9 +42,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await getSession();
-    if (!session || (!hasPermission(session, 'site_content') && !hasPermission(session, 'media'))) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
     }
 
     try {
@@ -67,6 +77,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         if (typeof body?.isActive === 'boolean') {
             update.isActive = body.isActive;
         }
+        if (typeof body?.order === 'number' && Number.isFinite(body.order)) {
+            update.order = body.order;
+        }
+        if (body?.startDate !== undefined) {
+            update.startDate = body.startDate ? new Date(body.startDate) : null;
+        }
+        if (body?.endDate !== undefined) {
+            update.endDate = body.endDate ? new Date(body.endDate) : null;
+        }
 
         const updated = await Banner.findByIdAndUpdate(id, update, { new: true });
 
@@ -75,6 +94,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         }
 
         invalidateCachePrefixes(['pub:home:banners', 'api:banners']);
+        revalidatePath('/');
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });

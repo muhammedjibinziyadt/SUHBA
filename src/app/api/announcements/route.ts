@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireCommitteePermission } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Announcement } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
@@ -11,9 +12,9 @@ export async function GET(req: Request) {
         const showAll = searchParams.get('all') === 'true';
 
         if (showAll) {
-            const session = await requireCommitteePermission('site_content');
-            if (!session) {
-                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+            const auth = await authorizeSuperAdmin();
+            if (!auth.session) {
+                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
             }
             await dbConnect();
             const announcements = await Announcement.find({})
@@ -42,9 +43,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const session = await requireCommitteePermission('site_content');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
     }
 
     try {
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
         });
 
         invalidateCachePrefixes(['pub:announcements', 'api:announcements']);
+        revalidatePath('/', 'layout');
         return NextResponse.json({ success: true, data: newAnnouncement }, { status: 201 });
     } catch (error) {
         console.error('Error creating announcement:', error);

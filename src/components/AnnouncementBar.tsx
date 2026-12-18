@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ExternalLink } from 'lucide-react';
 import { useAnnouncement } from '@/lib/providers/announcement-provider';
+import { useSiteSettings } from '@/lib/providers/site-settings-provider';
 import { usePathname } from 'next/navigation';
 import { isPortalPath } from '@/lib/portal-routes';
 
@@ -19,13 +20,12 @@ const AnnouncementBar = () => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const { isVisible, setIsVisible } = useAnnouncement();
+    const { headerConfig } = useSiteSettings();
     const pathname = usePathname();
     const isAdminRoute = isPortalPath(pathname);
 
     useEffect(() => {
         if (isAdminRoute) {
-            setIsVisible(false);
-            setLoading(false);
             return;
         }
 
@@ -58,7 +58,7 @@ const AnnouncementBar = () => {
         return () => clearInterval(interval);
     }, [isAdminRoute, announcements.length]);
 
-    if (isAdminRoute || loading || !isVisible || announcements.length === 0) return null;
+    if (isAdminRoute || loading || !isVisible || headerConfig.showAnnouncementBar === false || announcements.length === 0) return null;
 
     const current = announcements[currentIndex % announcements.length];
 

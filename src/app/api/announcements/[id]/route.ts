@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireCommitteePermission } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Announcement } from '@/lib/models';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
@@ -9,9 +10,9 @@ export async function DELETE(
     _req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const session = await requireCommitteePermission('site_content');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
     }
 
     try {
@@ -28,6 +29,7 @@ export async function DELETE(
         }
 
         invalidateCachePrefixes(['pub:announcements', 'api:announcements']);
+        revalidatePath('/', 'layout');
         return NextResponse.json({ success: true, data: {} });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
@@ -38,9 +40,9 @@ export async function PUT(
     req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const session = await requireCommitteePermission('site_content');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
     }
 
     try {
@@ -84,6 +86,7 @@ export async function PUT(
         }
 
         invalidateCachePrefixes(['pub:announcements', 'api:announcements']);
+        revalidatePath('/', 'layout');
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });

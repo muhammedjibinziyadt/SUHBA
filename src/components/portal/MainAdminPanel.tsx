@@ -7,32 +7,53 @@ import {
     Activity,
     BookOpen,
     Building2,
+    FileText,
     History,
     Home as HomeIcon,
     Image as ImageIcon,
+    Inbox,
+    Layout,
     Lock,
     LogOut,
     Mail,
+    Megaphone,
+    Menu,
     Palette,
     Search,
     Settings,
     Share2,
     Shield,
     ShieldCheck,
+    Sparkles,
     UserCog,
     Users,
 } from 'lucide-react';
 import AnalyticsPanel from '@/components/portal/AnalyticsPanel';
 import AuditLogPanel from '@/components/portal/AuditLogPanel';
+import AnnouncementManager from '@/components/admin/AnnouncementManager';
+import BannerManager from '@/components/admin/BannerManager';
 import CoreMemberManager from '@/components/admin/CoreMemberManager';
+import SubmissionsManager from '@/components/admin/SubmissionsManager';
 import DarsManager from '@/components/portal/DarsManager';
 import UserManager from '@/components/portal/UserManager';
+import MediaLibraryManager from '@/components/portal/MediaLibraryManager';
+import HomepageCmsManager from '@/components/portal/HomepageCmsManager';
+import HeaderCmsManager from '@/components/portal/HeaderCmsManager';
+import PagesCmsManager from '@/components/portal/PagesCmsManager';
 import MainAdminSettingsSections from '@/components/portal/MainAdminSettingsSections';
 
 type MainAdminTab =
     | 'overview'
+    | 'homepage'
+    | 'hero'
+    | 'header'
+    | 'pages'
     | 'dars'
     | 'core'
+    | 'announcements'
+    | 'banners'
+    | 'prebooks'
+    | 'media'
     | 'branding'
     | 'logos'
     | 'seo'
@@ -53,13 +74,26 @@ const NAV_GROUPS: Array<{
         items: [{ id: 'overview', label: 'Overview & Analytics', icon: Activity }],
     },
     {
-        group: 'WEBSITE MANAGEMENT',
+        group: 'WEBSITE CMS',
         items: [
+            { id: 'homepage', label: 'Homepage Builder', icon: Layout },
+            { id: 'hero', label: 'Hero Section', icon: Sparkles },
+            { id: 'header', label: 'Header & Navigation', icon: Menu },
+            { id: 'pages', label: 'All Website Pages', icon: FileText },
             { id: 'dars', label: '41 Dars Institutions', icon: Building2 },
             { id: 'core', label: 'Core Committee (സുഹ്ബ കമ്മിറ്റി)', icon: Users },
-            { id: 'branding', label: 'Website Branding', icon: Palette },
-            { id: 'logos', label: 'Logo Management', icon: ImageIcon },
-            { id: 'seo', label: 'SEO Management', icon: Search },
+            { id: 'announcements', label: 'Announcements', icon: Megaphone },
+            { id: 'banners', label: 'Banners & Schedule', icon: ImageIcon },
+            { id: 'prebooks', label: 'Pre-books & Contact', icon: Inbox },
+            { id: 'media', label: 'Media Library', icon: ImageIcon },
+        ],
+    },
+    {
+        group: 'DESIGN, SEO & SETTINGS',
+        items: [
+            { id: 'branding', label: 'Website Branding & Design', icon: Palette },
+            { id: 'logos', label: 'Logo & Favicon', icon: ImageIcon },
+            { id: 'seo', label: 'SEO & Analytics', icon: Search },
             { id: 'social', label: 'Social Media Management', icon: Share2 },
             { id: 'contact', label: 'Contact & Email Settings', icon: Mail },
             { id: 'general', label: 'General Website Settings', icon: Settings },
@@ -83,7 +117,7 @@ export default function MainAdminPanel({
     adminName: string;
     adminRole: string;
 }) {
-    const [activeTab, setActiveTab] = useState<MainAdminTab>('dars');
+    const [activeTab, setActiveTab] = useState<MainAdminTab>('homepage');
     const [darsVisible, setDarsVisible] = useState(true);
     const [togglingDars, setTogglingDars] = useState(false);
     const router = useRouter();
@@ -136,7 +170,7 @@ export default function MainAdminPanel({
                                     SUHBA Main Admin Panel
                                 </h1>
                                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                                    MAIN ADMIN PANEL
+                                    COMPLETE WEBSITE CMS
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-400">
@@ -179,11 +213,11 @@ export default function MainAdminPanel({
                 <div className="flex flex-col lg:flex-row gap-6">
                     <aside className="w-full lg:w-72 shrink-0 bg-slate-900 border border-slate-800 rounded-2xl p-4 h-fit space-y-5">
                         {NAV_GROUPS.map((group) => (
-                            <div key={group.group} className="space-y-1.5">
+                            <div key={group.group} className="space-y-1">
                                 <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-emerald-500">
                                     {group.group}
                                 </p>
-                                <div className="space-y-1">
+                                <div className="space-y-0.5">
                                     {group.items.map((item) => {
                                         const Icon = item.icon;
                                         const active = activeTab === item.id;
@@ -210,6 +244,10 @@ export default function MainAdminPanel({
 
                     <div className="flex-1 min-w-0">
                         {activeTab === 'overview' && <AnalyticsPanel />}
+                        {activeTab === 'homepage' && <HomepageCmsManager key="sections" initialSubTab="sections" />}
+                        {activeTab === 'hero' && <HomepageCmsManager key="hero" initialSubTab="hero" />}
+                        {activeTab === 'header' && <HeaderCmsManager />}
+                        {activeTab === 'pages' && <PagesCmsManager />}
 
                         {activeTab === 'dars' && (
                             <div className="space-y-4">
@@ -238,6 +276,10 @@ export default function MainAdminPanel({
                         )}
 
                         {activeTab === 'core' && <CoreMemberManager />}
+                        {activeTab === 'announcements' && <AnnouncementManager />}
+                        {activeTab === 'banners' && <BannerManager />}
+                        {activeTab === 'prebooks' && <SubmissionsManager />}
+                        {activeTab === 'media' && <MediaLibraryManager />}
                         {activeTab === 'users' && <UserManager />}
                         {activeTab === 'audit' && <AuditLogPanel />}
 

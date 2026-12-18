@@ -44,19 +44,29 @@ function parseCoreMemberPayload(body: Record<string, unknown>) {
             responsibilities,
             color: cleanString(body?.color, 80) || 'from-blue-500 to-indigo-600',
             priority,
+            isActive: body?.isActive !== false,
         },
     };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
     try {
+        const { searchParams } = new URL(req.url);
+        const showAll = searchParams.get('all') === 'true';
+        if (showAll) {
+            const auth = await authorizeSuperAdmin();
+            if (!auth.session) {
+                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
+            }
+        }
         await dbConnect();
         const count = await CoreMember.countDocuments();
         if (count === 0) {
             await CoreMember.insertMany(INITIAL_CORE_MEMBERS);
         }
 
-        const members = await CoreMember.find({}).sort({ priority: -1, createdAt: 1 }).lean();
+        const query = showAll ? {} : { isActive: { $ne: false } };
+        const members = await CoreMember.find(query).sort({ priority: -1, createdAt: 1 }).lean();
         return NextResponse.json({ success: true, data: members });
     } catch (error) {
         console.error('Error fetching core members:', error);

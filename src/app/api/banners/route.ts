@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getSession, hasPermission, requireCommitteePermission } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
 import { cachedQuery, invalidateCachePrefixes } from '@/lib/server-cache';
+import { recordAuditLog } from '@/lib/audit';
 
 export async function GET(req: Request) {
     try {
@@ -11,20 +13,27 @@ export async function GET(req: Request) {
         const showAll = searchParams.get('all') === 'true';
 
         if (showAll) {
-            const session = await getSession();
-            if (!session || (!hasPermission(session, 'site_content') && !hasPermission(session, 'media'))) {
-                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+            const auth = await authorizeSuperAdmin();
+            if (!auth.session) {
+                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
             }
             await dbConnect();
-            const banners = await Banner.find({}).sort({ createdAt: -1 }).lean();
+            const banners = await Banner.find({}).sort({ order: 1, createdAt: -1 }).lean();
             return NextResponse.json({ success: true, data: banners });
         }
 
         const banners = await cachedQuery('api:banners:public', 60, async () => {
             await dbConnect();
-            return Banner.find({ isActive: true })
-                .select('imageUrl link title')
-                .sort({ createdAt: -1 })
+            const now = new Date();
+            return Banner.find({
+                isActive: true,
+                $and: [
+                    { $or: [{ startDate: { $exists: false } }, { startDate: null }, { startDate: { $lte: now } }] },
+                    { $or: [{ endDate: { $exists: false } }, { endDate: null }, { endDate: { $gte: now } }] },
+                ],
+            })
+                .select('imageUrl link title order')
+                .sort({ order: 1, createdAt: -1 })
                 .lean();
         });
 
@@ -40,10 +49,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const session = await requireCommitteePermission('site_content');
-    const mediaSession = session || (await requireCommitteePermission('media'));
-    if (!mediaSession) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: auth.errorStatus });
     }
 
     try {
@@ -66,11 +74,23 @@ export async function POST(req: Request) {
             imageUrl: imageCheck.value,
             link: linkCheck.value || undefined,
             title: title || undefined,
-            isActive: true,
+            order: typeof body?.order === 'number' && Number.isFinite(body.order) ? body.order : 0,
+            startDate: body?.startDate ? new Date(body.startDate) : undefined,
+            endDate: body?.endDate ? new Date(body.endDate) : undefined,
+            isActive: body?.isActive !== false,
             createdAt: new Date(),
         });
 
+        await recordAuditLog({
+            session: auth.session,
+            action: 'banner_created',
+            targetType: 'Banner',
+            targetId: String(newBanner._id),
+            details: title || imageCheck.value,
+        });
+
         invalidateCachePrefixes(['pub:home:banners', 'api:banners']);
+        revalidatePath('/');
         return NextResponse.json({ success: true, data: newBanner }, { status: 201 });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 400 });
