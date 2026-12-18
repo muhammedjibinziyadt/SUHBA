@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-import { requireCommitteePermission } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { CoreMember } from '@/lib/models';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
+import { recordAuditLog } from '@/lib/audit';
 
 const ALLOWED_CATEGORIES = new Set(['leadership', 'secretaries', 'coordinators']);
 
@@ -11,10 +13,14 @@ export async function DELETE(
     _req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const session = await requireCommitteePermission('site_content');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json(
+            { success: false, error: auth.errorStatus === 401 ? 'Unauthorized' : 'Forbidden: Super Admin access required' },
+            { status: auth.errorStatus }
+        );
     }
+    const session = auth.session;
 
     try {
         const { id } = await params;
@@ -29,7 +35,16 @@ export async function DELETE(
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
+        await recordAuditLog({
+            session,
+            action: 'core_member_deleted',
+            targetType: 'CoreMember',
+            targetId: id,
+            details: deleted.name,
+        });
         invalidateCachePrefixes(['pub:core:members']);
+        revalidatePath('/core');
+        revalidatePath('/');
         return NextResponse.json({ success: true, data: {} });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });
@@ -40,10 +55,14 @@ export async function PUT(
     req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const session = await requireCommitteePermission('site_content');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json(
+            { success: false, error: auth.errorStatus === 401 ? 'Unauthorized' : 'Forbidden: Super Admin access required' },
+            { status: auth.errorStatus }
+        );
     }
+    const session = auth.session;
 
     try {
         const { id } = await params;
@@ -98,7 +117,16 @@ export async function PUT(
             return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
         }
 
+        await recordAuditLog({
+            session,
+            action: 'core_member_updated',
+            targetType: 'CoreMember',
+            targetId: id,
+            details: updated.name,
+        });
         invalidateCachePrefixes(['pub:core:members']);
+        revalidatePath('/core');
+        revalidatePath('/');
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed' }, { status: 500 });

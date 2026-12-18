@@ -20,9 +20,11 @@ import {
     Shield,
     ShieldCheck,
     UserCog,
+    Users,
 } from 'lucide-react';
 import AnalyticsPanel from '@/components/portal/AnalyticsPanel';
 import AuditLogPanel from '@/components/portal/AuditLogPanel';
+import CoreMemberManager from '@/components/admin/CoreMemberManager';
 import DarsManager from '@/components/portal/DarsManager';
 import UserManager from '@/components/portal/UserManager';
 import MainAdminSettingsSections from '@/components/portal/MainAdminSettingsSections';
@@ -30,6 +32,7 @@ import MainAdminSettingsSections from '@/components/portal/MainAdminSettingsSect
 type MainAdminTab =
     | 'overview'
     | 'dars'
+    | 'core'
     | 'branding'
     | 'logos'
     | 'seo'
@@ -53,6 +56,7 @@ const NAV_GROUPS: Array<{
         group: 'WEBSITE MANAGEMENT',
         items: [
             { id: 'dars', label: '41 Dars Institutions', icon: Building2 },
+            { id: 'core', label: 'Core Committee (സുഹ്ബ കമ്മിറ്റി)', icon: Users },
             { id: 'branding', label: 'Website Branding', icon: Palette },
             { id: 'logos', label: 'Logo Management', icon: ImageIcon },
             { id: 'seo', label: 'SEO Management', icon: Search },
@@ -233,6 +237,7 @@ export default function MainAdminPanel({
                             </div>
                         )}
 
+                        {activeTab === 'core' && <CoreMemberManager />}
                         {activeTab === 'users' && <UserManager />}
                         {activeTab === 'audit' && <AuditLogPanel />}
 

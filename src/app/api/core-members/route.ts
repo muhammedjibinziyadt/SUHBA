@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireCommitteePermission } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { CoreMember } from '@/lib/models';
 import { INITIAL_CORE_MEMBERS } from '@/data/seed-data';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
+import { recordAuditLog } from '@/lib/audit';
 
 const ALLOWED_CATEGORIES = new Set(['leadership', 'secretaries', 'coordinators']);
 
@@ -63,10 +65,14 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-    const session = await requireCommitteePermission('site_content');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json(
+            { success: false, error: auth.errorStatus === 401 ? 'Unauthorized' : 'Forbidden: Super Admin access required' },
+            { status: auth.errorStatus }
+        );
     }
+    const session = auth.session;
 
     try {
         await dbConnect();
@@ -81,7 +87,16 @@ export async function POST(req: Request) {
             ...parsed.data,
             createdAt: new Date(),
         });
+        await recordAuditLog({
+            session,
+            action: 'core_member_created',
+            targetType: 'CoreMember',
+            targetId: String(newMember._id),
+            details: newMember.name,
+        });
         invalidateCachePrefixes(['pub:core:members']);
+        revalidatePath('/core');
+        revalidatePath('/');
         return NextResponse.json({ success: true, data: newMember }, { status: 201 });
     } catch (error) {
         console.error('Error creating core member:', error);
