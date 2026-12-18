@@ -5,10 +5,16 @@ import { requireRole } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl, slugify } from '@/lib/validation';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
+function escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function GET(req: Request) {
     try {
         const { searchParams } = new URL(req.url);
         const showAll = searchParams.get('all') === 'true';
+        const q = cleanString(searchParams.get('q'), 120);
+        const sortBy = searchParams.get('sort') === 'name' ? 'name' : 'serial';
 
         if (showAll) {
             const session = await requireRole(['admin', 'editor', 'coordinator']);
@@ -18,8 +24,41 @@ export async function GET(req: Request) {
         }
 
         await dbConnect();
-        const query = showAll ? {} : { isActive: true };
-        const items = await Dars.find(query).sort({ name: 1 }).lean();
+        const query: Record<string, unknown> = showAll ? {} : { isActive: true };
+
+        if (q) {
+            const safeRegex = new RegExp(escapeRegex(q), 'i');
+            const orConditions: Record<string, unknown>[] = [
+                { name: safeRegex },
+                { usthadName: safeRegex },
+                { phoneNumber: safeRegex },
+                { place: safeRegex },
+                { district: safeRegex },
+            ];
+            const digitsOnly = q.replace(/\D/g, '');
+            if (digitsOnly.length >= 2) {
+                const spacedDigitsRegex = new RegExp(digitsOnly.split('').join('\\s*'));
+                orConditions.push({ phoneNumber: spacedDigitsRegex });
+            }
+            if (/^\d+$/.test(q)) {
+                orConditions.push({ serialNumber: Number(q) });
+            }
+            query.$or = orConditions;
+        }
+
+        const items = await Dars.find(query)
+            .sort(sortBy === 'name' ? { name: 1 } : { serialNumber: 1, name: 1 })
+            .lean();
+
+        if (sortBy === 'serial') {
+            items.sort((a, b) => {
+                const aNum = typeof a.serialNumber === 'number' ? a.serialNumber : Number.MAX_SAFE_INTEGER;
+                const bNum = typeof b.serialNumber === 'number' ? b.serialNumber : Number.MAX_SAFE_INTEGER;
+                if (aNum !== bNum) return aNum - bNum;
+                return String(a.name || '').localeCompare(String(b.name || ''), 'ml');
+            });
+        }
+
         return NextResponse.json({ success: true, data: items });
     } catch (error) {
         console.error('Error fetching Dars:', error);
@@ -40,6 +79,15 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Dars name is required' }, { status: 400 });
         }
 
+        let serialNumber: number | undefined;
+        if (body?.serialNumber !== undefined && body?.serialNumber !== null && String(body.serialNumber).trim() !== '') {
+            const parsedSerial = Number(body.serialNumber);
+            if (!Number.isInteger(parsedSerial) || parsedSerial < 1) {
+                return NextResponse.json({ success: false, error: 'Serial number must be a positive whole number' }, { status: 400 });
+            }
+            serialNumber = parsedSerial;
+        }
+
         const coordinatorId = cleanString(body?.coordinatorId, 60);
         if (coordinatorId && !isValidObjectId(coordinatorId)) {
             return NextResponse.json({ success: false, error: 'Invalid coordinatorId' }, { status: 400 });
@@ -51,7 +99,20 @@ export async function POST(req: Request) {
         }
 
         await dbConnect();
+
+        if (serialNumber !== undefined) {
+            const existingSerial = await Dars.findOne({ serialNumber }).select('_id').lean();
+            if (existingSerial) {
+                return NextResponse.json(
+                    { success: false, error: `Serial number ${serialNumber} is already assigned to another Dars` },
+                    { status: 409 }
+                );
+            }
+        }
+
+        const now = new Date();
         const created = await Dars.create({
+            ...(serialNumber !== undefined ? { serialNumber } : {}),
             name,
             slug: slugify(name, 'dars'),
             place: cleanString(body?.place, 120),
@@ -62,7 +123,8 @@ export async function POST(req: Request) {
             description: cleanString(body?.description, 1000),
             coordinatorId: coordinatorId || undefined,
             isActive: body?.isActive !== false,
-            createdAt: new Date(),
+            createdAt: now,
+            updatedAt: now,
         });
 
         invalidateCachePrefixes(['pub:dars', 'mag:']);

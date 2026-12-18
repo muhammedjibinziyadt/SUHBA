@@ -20,6 +20,7 @@ import { cachedQuery } from '@/lib/server-cache';
 
 export interface PublicDarsItem {
     _id: string;
+    serialNumber?: number | null;
     name: string;
     slug: string;
     darsCode?: string;
@@ -293,8 +294,8 @@ export async function getPublicDarsList(): Promise<PublicDarsItem[]> {
                 await dbConnect();
                 const [rows, counts] = await Promise.all([
                     Dars.find({ isActive: true })
-                        .select('name slug darsCode place district usthadName phoneNumber image description')
-                        .sort({ name: 1 })
+                        .select('serialNumber name slug darsCode place district usthadName phoneNumber image description')
+                        .sort({ serialNumber: 1, name: 1 })
                         .lean(),
                     Article.aggregate([
                         { $match: { status: 'published', darsId: { $exists: true, $ne: null } } },
@@ -304,8 +305,9 @@ export async function getPublicDarsList(): Promise<PublicDarsItem[]> {
                 const countMap = new Map<string, number>();
                 counts.forEach((c: { _id: unknown; count: number }) => countMap.set(String(c._id), c.count));
 
-                return rows.map((row) => ({
+                const mapped = rows.map((row) => ({
                     _id: String(row._id),
+                    serialNumber: typeof row.serialNumber === 'number' ? row.serialNumber : null,
                     name: String(row.name || ''),
                     slug: String(row.slug || ''),
                     darsCode: String(row.darsCode || ''),
@@ -317,6 +319,13 @@ export async function getPublicDarsList(): Promise<PublicDarsItem[]> {
                     description: String(row.description || ''),
                     articleCount: countMap.get(String(row._id)) || 0,
                 }));
+
+                return mapped.sort((a, b) => {
+                    const aNum = typeof a.serialNumber === 'number' ? a.serialNumber : Number.MAX_SAFE_INTEGER;
+                    const bNum = typeof b.serialNumber === 'number' ? b.serialNumber : Number.MAX_SAFE_INTEGER;
+                    if (aNum !== bNum) return aNum - bNum;
+                    return a.name.localeCompare(b.name, 'ml');
+                });
             } catch {
                 return [];
             }
@@ -345,6 +354,7 @@ export async function getDarsBySlug(slug: string): Promise<{
             return {
                 dars: {
                     _id: String(row._id),
+                    serialNumber: typeof row.serialNumber === 'number' ? row.serialNumber : null,
                     name: String(row.name || ''),
                     slug: String(row.slug || ''),
                     darsCode: String(row.darsCode || ''),

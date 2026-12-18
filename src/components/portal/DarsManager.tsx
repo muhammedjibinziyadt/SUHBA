@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Building2, CheckCircle, Edit3, Loader2, MapPin, Phone, Plus, Trash2, Upload } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Building2, CheckCircle, Edit3, Loader2, MapPin, Phone, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { uploadMediaFile } from '@/lib/upload-client';
 
 interface DarsRecord {
     _id: string;
+    serialNumber?: number | null;
     name: string;
     place?: string;
     district?: string;
@@ -37,8 +38,10 @@ export default function DarsManager({
     const [editingId, setEditingId] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
 
     const [form, setForm] = useState({
+        serialNumber: '',
         name: '',
         place: '',
         district: '',
@@ -66,6 +69,7 @@ export default function DarsManager({
                     if (mine && !editingId) {
                         setEditingId(mine._id);
                         setForm({
+                            serialNumber: typeof mine.serialNumber === 'number' ? String(mine.serialNumber) : '',
                             name: mine.name || '',
                             place: mine.place || '',
                             district: mine.district || '',
@@ -99,6 +103,7 @@ export default function DarsManager({
     const resetForm = () => {
         setEditingId(null);
         setForm({
+            serialNumber: '',
             name: '',
             place: '',
             district: '',
@@ -156,6 +161,7 @@ export default function DarsManager({
                 : item.coordinatorId || '';
         setEditingId(item._id);
         setForm({
+            serialNumber: typeof item.serialNumber === 'number' ? String(item.serialNumber) : '',
             name: item.name || '',
             place: item.place || '',
             district: item.district || '',
@@ -179,6 +185,24 @@ export default function DarsManager({
             alert(err instanceof Error ? err.message : 'Delete failed');
         }
     };
+
+    const filteredDarsList = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        const qDigits = q.replace(/\D/g, '');
+        if (!q) return darsList;
+        return darsList.filter((d) => {
+            const serialStr = typeof d.serialNumber === 'number' ? String(d.serialNumber) : '';
+            const phoneDigits = (d.phoneNumber || '').replace(/\D/g, '');
+            return (
+                serialStr === q ||
+                d.name.toLowerCase().includes(q) ||
+                (d.usthadName || '').toLowerCase().includes(q) ||
+                (d.phoneNumber || '').toLowerCase().includes(q) ||
+                (qDigits.length >= 2 && phoneDigits.includes(qDigits)) ||
+                (d.place || '').toLowerCase().includes(q)
+            );
+        });
+    }, [darsList, searchQuery]);
 
     if (loading) {
         return (
@@ -216,17 +240,45 @@ export default function DarsManager({
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label className="block text-xs font-medium text-slate-500 mb-1">Dars Name</label>
-                            <input
-                                type="text"
-                                required
-                                value={form.name}
-                                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
-                                placeholder="e.g. Suffa Dars Malappuram"
-                            />
-                        </div>
+                        {mode === 'admin' && (
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="col-span-1">
+                                    <label className="block text-xs font-medium text-slate-500 mb-1">Serial No.</label>
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        value={form.serialNumber}
+                                        onChange={(e) => setForm({ ...form, serialNumber: e.target.value })}
+                                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                                        placeholder="1-41"
+                                    />
+                                </div>
+                                <div className="col-span-2">
+                                    <label className="block text-xs font-medium text-slate-500 mb-1">Dars Name</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={form.name}
+                                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                                        placeholder="e.g. കൊടിഞ്ഞി ദർസ്"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                        {mode === 'coordinator' && (
+                            <div>
+                                <label className="block text-xs font-medium text-slate-500 mb-1">Dars Name</label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={form.name}
+                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                                    placeholder="e.g. കൊടിഞ്ഞി ദർസ്"
+                                />
+                            </div>
+                        )}
 
                         <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1">
@@ -359,15 +411,29 @@ export default function DarsManager({
             {mode === 'admin' && (
                 <div className="lg:col-span-2">
                     <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
-                        <h2 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-                            <Building2 className="w-5 h-5 text-emerald-500" />
-                            <span>Registered Dars Centers ({darsList.length})</span>
-                        </h2>
-                        {darsList.length === 0 ? (
-                            <p className="text-center py-10 text-slate-500 text-sm">No Dars centers registered yet.</p>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                                <Building2 className="w-5 h-5 text-emerald-500" />
+                                <span>Registered Dars Centers ({filteredDarsList.length}/{darsList.length})</span>
+                            </h2>
+                            <div className="relative w-full sm:w-64">
+                                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search no, name, usthad, phone..."
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+                        {filteredDarsList.length === 0 ? (
+                            <p className="text-center py-10 text-slate-500 text-sm">
+                                {darsList.length === 0 ? 'No Dars centers registered yet.' : 'No matching Dars records found.'}
+                            </p>
                         ) : (
                             <div className="grid sm:grid-cols-2 gap-4">
-                                {darsList.map((d) => (
+                                {filteredDarsList.map((d) => (
                                     <div
                                         key={d._id}
                                         className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between"
@@ -384,7 +450,14 @@ export default function DarsManager({
                                             )}
                                             <div className="p-4">
                                                 <div className="flex items-start justify-between gap-2 mb-2">
-                                                    <h3 className="font-semibold text-white text-sm">{d.name}</h3>
+                                                    <div className="flex items-start gap-2 min-w-0">
+                                                        {typeof d.serialNumber === 'number' && (
+                                                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                                                #{d.serialNumber}
+                                                            </span>
+                                                        )}
+                                                        <h3 className="font-semibold text-white text-sm">{d.name}</h3>
+                                                    </div>
                                                     <span
                                                         className={`px-2 py-0.5 rounded-full text-[10px] border shrink-0 ${
                                                             d.isActive

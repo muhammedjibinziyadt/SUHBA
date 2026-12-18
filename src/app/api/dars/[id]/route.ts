@@ -30,6 +30,30 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             if (!name) return NextResponse.json({ success: false, error: 'Name is required' }, { status: 400 });
             update.name = name;
         }
+        if (body?.serialNumber !== undefined && session.role === 'admin') {
+            const rawSerial = String(body.serialNumber ?? '').trim();
+            if (rawSerial === '') {
+                update.$unset = { serialNumber: 1 };
+            } else {
+                const parsedSerial = Number(rawSerial);
+                if (!Number.isInteger(parsedSerial) || parsedSerial < 1) {
+                    return NextResponse.json(
+                        { success: false, error: 'Serial number must be a positive whole number' },
+                        { status: 400 }
+                    );
+                }
+                const existingSerial = await Dars.findOne({ serialNumber: parsedSerial, _id: { $ne: id } })
+                    .select('_id')
+                    .lean();
+                if (existingSerial) {
+                    return NextResponse.json(
+                        { success: false, error: `Serial number ${parsedSerial} is already assigned to another Dars` },
+                        { status: 409 }
+                    );
+                }
+                update.serialNumber = parsedSerial;
+            }
+        }
         if (body?.place !== undefined) update.place = cleanString(body.place, 120);
         if (body?.district !== undefined) update.district = cleanString(body.district, 120);
         if (body?.usthadName !== undefined) update.usthadName = cleanString(body.usthadName, 120);
@@ -52,6 +76,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         if (typeof body?.isActive === 'boolean' && session.role === 'admin') {
             update.isActive = body.isActive;
         }
+
+        update.updatedAt = new Date();
 
         const updated = await Dars.findByIdAndUpdate(id, update, { new: true });
         if (!updated) {

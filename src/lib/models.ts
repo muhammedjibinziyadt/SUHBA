@@ -78,6 +78,7 @@ const ContactMessage = registerModel('ContactMessage', ContactMessageSchema);
 // --- Digital Magazine Platform Schemas ---
 
 const DarsSchema = new Schema({
+    serialNumber: { type: Number },
     name: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
     darsCode: { type: String, default: '' },
@@ -90,9 +91,18 @@ const DarsSchema = new Schema({
     coordinatorId: { type: Schema.Types.ObjectId, ref: 'User' },
     isActive: { type: Boolean, default: true },
     createdAt: { type: Date, default: Date.now },
+    updatedAt: { type: Date, default: Date.now },
 });
 
-const Dars = registerModel('Dars', DarsSchema, 'darsCode');
+DarsSchema.index(
+    { serialNumber: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { serialNumber: { $type: 'number' } },
+    }
+);
+
+const Dars = registerModel('Dars', DarsSchema, 'serialNumber');
 
 const UserSchema = new Schema({
     name: { type: String, required: true },
