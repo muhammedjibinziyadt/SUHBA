@@ -10,7 +10,7 @@ import { useSiteSettings } from '@/lib/providers/site-settings-provider'
 import { CopyableEmailBadge, SocialLinksRow } from '@/components/SocialLinksRow'
 
 const ContactSection = () => {
-  const { contactEmail, socialLinks } = useSiteSettings()
+  const { contactEmail, contactPhones, organizationAddress, socialLinks } = useSiteSettings()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -67,10 +67,7 @@ const ContactSection = () => {
     {
       icon: <MapPin className="w-6 h-6" />,
       title: "സന്ദർശിക്കുക",
-      details: [
-        "ഫൈസാബാദ്, പട്ടിക്കാട് പി.ഒ.",
-        "മലപ്പുറം, കേരളം 679325"
-      ]
+      details: organizationAddress
     },
     {
       icon: <Mail className="w-6 h-6" />,
@@ -81,7 +78,7 @@ const ContactSection = () => {
     {
       icon: <Phone className="w-6 h-6" />,
       title: "വിളിക്കുക",
-      details: ["+91 98470 70200", "+91 97473 99584"]
+      details: contactPhones
     }
   ]
 

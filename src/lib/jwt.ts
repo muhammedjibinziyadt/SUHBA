@@ -49,10 +49,10 @@ export const ALL_PERMISSIONS: PermissionKey[] = [
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
     admin: ALL_PERMISSIONS,
-    chief_editor: ['articles', 'issues', 'publish', 'categories', 'authors', 'dars', 'media', 'settings', 'analytics'],
+    chief_editor: ['articles', 'issues', 'publish', 'categories', 'authors', 'media', 'analytics', 'audit'],
     editor: ['articles', 'issues', 'categories', 'authors', 'media', 'analytics'],
-    media_manager: ['media', 'site_content'],
-    content_manager: ['articles', 'categories', 'authors', 'dars', 'site_content'],
+    media_manager: ['media'],
+    content_manager: ['articles', 'categories', 'authors'],
 };
 
 export interface SessionPayload {

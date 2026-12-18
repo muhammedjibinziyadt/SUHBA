@@ -458,10 +458,34 @@ const MagazineSettingsSchema = new Schema({
         type: String,
         default: 'SUHBA at Jamia Nooriyya Arabiyya Pattikkad - Official Digital Magazine and Suffa Dars Directory.',
     },
+    websiteName: { type: String, default: 'SUHBA' },
+    websiteTagline: { type: String, default: "Students' Union of Suffa Dars Coordination" },
+    websiteLogo: { type: String, default: '/logo.png' },
+    faviconUrl: { type: String, default: '/favicon.ico' },
+    primaryColor: { type: String, default: '#059669' },
+    headingFont: { type: String, default: 'Poppins / MLU-Renuka' },
+    bodyFont: { type: String, default: 'Outfit / MLU-Renuka' },
+    homepageSeoTitle: { type: String, default: 'SUHBA - Islamic Excellence & Education | Jamia Nooriyya Arabiyya' },
+    homepageSeoDescription: {
+        type: String,
+        default: 'SUHBA at Jamia Nooriyya Arabiyya Pattikkad - Empowering students through Islamic education, cultural heritage, and community service.',
+    },
+    canonicalUrl: { type: String, default: 'https://suhba.in' },
+    robotsIndex: { type: Boolean, default: true },
+    robotsFollow: { type: Boolean, default: true },
+    sitemapEnabled: { type: Boolean, default: true },
+    darsDirectoryVisible: { type: Boolean, default: true },
+    sessionTimeoutHours: { type: Number, default: 12 },
+    loginRateLimitMax: { type: Number, default: 10 },
     seoKeywords: { type: [String], default: ['SUHBA', 'Suffa Dars', 'Digital Magazine', 'Jamia Nooriyya'] },
     ogImage: { type: String, default: '/opengraph-image' },
     footerText: { type: String, default: '© Copyright 2026 - SUHBA. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.' },
     contactEmail: { type: String, default: 'Suhba313@gmail.com' },
+    contactPhones: { type: [String], default: ['+91 98470 70200', '+91 97473 99584'] },
+    organizationAddress: {
+        type: [String],
+        default: ['ഫൈസാബാദ്, പട്ടിക്കാട് പി.ഒ.', 'മലപ്പുറം, കേരളം 679325'],
+    },
     socialLinks: {
         type: [
             {
@@ -527,7 +551,7 @@ const MagazineSettingsSchema = new Schema({
     updatedAt: { type: Date, default: Date.now },
 });
 
-const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema, 'contactEmail');
+const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema, 'websiteName');
 
 const NewsletterSubscriberSchema = new Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },

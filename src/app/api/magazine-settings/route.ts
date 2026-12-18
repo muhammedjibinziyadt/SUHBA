@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { MagazineSettings } from '@/lib/models';
-import { requireCommitteePermission } from '@/lib/auth';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
@@ -22,6 +22,8 @@ export async function GET() {
             data: {
                 ...settings,
                 contactEmail: normalizedSocial.contactEmail,
+                contactPhones: normalizedSocial.contactPhones,
+                organizationAddress: normalizedSocial.organizationAddress,
                 socialLinks: normalizedSocial.socialLinks,
             },
         });
@@ -32,10 +34,14 @@ export async function GET() {
 }
 
 export async function PUT(req: Request) {
-    const session = await requireCommitteePermission('settings');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json(
+            { success: false, error: auth.errorStatus === 401 ? 'Unauthorized' : 'Forbidden: Super Admin access required' },
+            { status: auth.errorStatus }
+        );
     }
+    const session = auth.session;
 
     try {
         const body = await req.json();
@@ -48,6 +54,46 @@ export async function PUT(req: Request) {
         if (typeof body?.newsletterEnabled === 'boolean') update.newsletterEnabled = body.newsletterEnabled;
         if (body?.siteTitle !== undefined) update.siteTitle = cleanString(body.siteTitle, 160);
         if (body?.siteDescription !== undefined) update.siteDescription = cleanString(body.siteDescription, 320);
+        if (body?.websiteName !== undefined) update.websiteName = cleanString(body.websiteName, 120);
+        if (body?.websiteTagline !== undefined) update.websiteTagline = cleanString(body.websiteTagline, 220);
+        if (body?.primaryColor !== undefined) update.primaryColor = cleanString(body.primaryColor, 30);
+        if (body?.headingFont !== undefined) update.headingFont = cleanString(body.headingFont, 80);
+        if (body?.bodyFont !== undefined) update.bodyFont = cleanString(body.bodyFont, 80);
+        if (body?.homepageSeoTitle !== undefined) update.homepageSeoTitle = cleanString(body.homepageSeoTitle, 160);
+        if (body?.homepageSeoDescription !== undefined) update.homepageSeoDescription = cleanString(body.homepageSeoDescription, 320);
+        if (body?.canonicalUrl !== undefined) {
+            const canCheck = sanitizeUrl(body.canonicalUrl, true);
+            if (!canCheck.valid) return NextResponse.json({ success: false, error: 'Invalid canonical URL' }, { status: 400 });
+            update.canonicalUrl = canCheck.value;
+        }
+        if (typeof body?.robotsIndex === 'boolean') update.robotsIndex = body.robotsIndex;
+        if (typeof body?.robotsFollow === 'boolean') update.robotsFollow = body.robotsFollow;
+        if (typeof body?.sitemapEnabled === 'boolean') update.sitemapEnabled = body.sitemapEnabled;
+        if (typeof body?.darsDirectoryVisible === 'boolean') update.darsDirectoryVisible = body.darsDirectoryVisible;
+        if (body?.sessionTimeoutHours !== undefined) {
+            const hrs = Number(body.sessionTimeoutHours);
+            if (Number.isFinite(hrs) && hrs >= 1 && hrs <= 168) update.sessionTimeoutHours = Math.round(hrs);
+        }
+        if (body?.loginRateLimitMax !== undefined) {
+            const max = Number(body.loginRateLimitMax);
+            if (Number.isFinite(max) && max >= 3 && max <= 100) update.loginRateLimitMax = Math.round(max);
+        }
+        if (body?.websiteLogo !== undefined) {
+            const wLogoCheck = sanitizeUrl(body.websiteLogo, true);
+            if (!wLogoCheck.valid) return NextResponse.json({ success: false, error: 'Invalid websiteLogo URL' }, { status: 400 });
+            update.websiteLogo = wLogoCheck.value;
+        }
+        if (body?.faviconUrl !== undefined) {
+            const favCheck = sanitizeUrl(body.faviconUrl, true);
+            if (!favCheck.valid) return NextResponse.json({ success: false, error: 'Invalid favicon URL' }, { status: 400 });
+            update.faviconUrl = favCheck.value;
+        }
+        if (Array.isArray(body?.contactPhones)) {
+            update.contactPhones = body.contactPhones.map((p: unknown) => cleanString(p, 40)).filter(Boolean);
+        }
+        if (Array.isArray(body?.organizationAddress)) {
+            update.organizationAddress = body.organizationAddress.map((a: unknown) => cleanString(a, 180)).filter(Boolean);
+        }
         if (body?.footerText !== undefined) update.footerText = cleanString(body.footerText, 240);
 
         if (body?.contactEmail !== undefined) {

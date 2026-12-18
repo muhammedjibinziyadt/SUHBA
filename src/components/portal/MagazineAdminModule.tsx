@@ -4,14 +4,12 @@ import { useMemo, useState } from 'react';
 import {
     Activity,
     BookOpen,
-    Building2,
     Calendar,
     FileText,
     FolderOpen,
     History,
     Image as ImageIcon,
     Layers,
-    Settings,
     UserCheck,
 } from 'lucide-react';
 import type { PermissionKey } from '@/lib/jwt';
@@ -20,9 +18,7 @@ import ArticleComposer from './ArticleComposer';
 import AuditLogPanel from './AuditLogPanel';
 import AuthorManager from './AuthorManager';
 import CategoryManager from './CategoryManager';
-import DarsManager from './DarsManager';
 import IssueBuilderManager from './IssueBuilderManager';
-import MagazineSettingsManager from './MagazineSettingsManager';
 import MediaLibraryManager from './MediaLibraryManager';
 import PublishingCalendarPanel from './PublishingCalendarPanel';
 
@@ -32,10 +28,8 @@ type MagazineAdminSection =
     | 'articles'
     | 'categories'
     | 'authors'
-    | 'dars'
     | 'media_library'
     | 'calendar'
-    | 'settings'
     | 'audit';
 
 const MAGAZINE_ADMIN_MENU: Array<{
@@ -49,10 +43,8 @@ const MAGAZINE_ADMIN_MENU: Array<{
     { id: 'articles', label: 'Article Editor', icon: FileText, requiredPermission: 'articles' },
     { id: 'categories', label: 'Categories', icon: FolderOpen, requiredPermission: 'categories' },
     { id: 'authors', label: 'Authors', icon: UserCheck, requiredPermission: 'authors' },
-    { id: 'dars', label: '41 Dars Institutions', icon: Building2, requiredPermission: 'dars' },
     { id: 'media_library', label: 'Media & PDF Library', icon: ImageIcon, requiredPermission: 'media' },
     { id: 'calendar', label: 'Publishing Calendar', icon: Calendar, requiredPermission: 'issues' },
-    { id: 'settings', label: 'Branding, SEO & Settings', icon: Settings, requiredPermission: 'settings' },
     { id: 'audit', label: 'Activity Logs', icon: History, requiredPermission: 'audit' },
 ];
 
@@ -80,7 +72,7 @@ export default function MagazineAdminModule({
             <aside className="w-full lg:w-64 shrink-0 bg-slate-900 border border-slate-800 rounded-2xl p-3 h-fit">
                 <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5" />
-                    <span>Committee Magazine CMS</span>
+                    <span>MAGAZINE CMS</span>
                 </p>
                 <div className="space-y-1">
                     {visibleMenu.map((item) => {
@@ -111,10 +103,8 @@ export default function MagazineAdminModule({
                 {resolvedSection === 'articles' && <ArticleComposer canPublish={canPublish} />}
                 {resolvedSection === 'categories' && <CategoryManager />}
                 {resolvedSection === 'authors' && <AuthorManager />}
-                {resolvedSection === 'dars' && <DarsManager mode="admin" />}
                 {resolvedSection === 'media_library' && <MediaLibraryManager />}
                 {resolvedSection === 'calendar' && <PublishingCalendarPanel />}
-                {resolvedSection === 'settings' && <MagazineSettingsManager />}
                 {resolvedSection === 'audit' && <AuditLogPanel />}
             </div>
         </div>

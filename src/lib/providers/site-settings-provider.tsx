@@ -68,6 +68,8 @@ export function SiteSettingsProvider({ children }: { children: React.ReactNode }
         <SiteSettingsContext.Provider
             value={{
                 contactEmail: settings.contactEmail,
+                contactPhones: settings.contactPhones,
+                organizationAddress: settings.organizationAddress,
                 socialLinks: settings.socialLinks,
                 footerText,
                 refreshSiteSettings,

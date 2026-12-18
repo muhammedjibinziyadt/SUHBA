@@ -107,3 +107,13 @@ export async function requireCommitteePermission(
     if (!hasPermission(session, permission)) return null;
     return session;
 }
+
+export async function authorizeSuperAdmin(): Promise<
+    | { session: SessionPayload; errorStatus: null }
+    | { session: null; errorStatus: 401 | 403 }
+> {
+    const session = await getSession();
+    if (!session) return { session: null, errorStatus: 401 };
+    if (session.role !== 'admin') return { session: null, errorStatus: 403 };
+    return { session, errorStatus: null };
+}

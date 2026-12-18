@@ -2,16 +2,20 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Dars } from '@/lib/models';
-import { requireCommitteePermission } from '@/lib/auth';
+import { authorizeSuperAdmin } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireCommitteePermission('dars');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json(
+            { success: false, error: auth.errorStatus === 401 ? 'Unauthorized' : 'Forbidden: Super Admin access required' },
+            { status: auth.errorStatus }
+        );
     }
+    const session = auth.session;
 
     try {
         const { id } = await params;
@@ -93,10 +97,14 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireCommitteePermission('dars');
-    if (!session) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    const auth = await authorizeSuperAdmin();
+    if (!auth.session) {
+        return NextResponse.json(
+            { success: false, error: auth.errorStatus === 401 ? 'Unauthorized' : 'Forbidden: Super Admin access required' },
+            { status: auth.errorStatus }
+        );
     }
+    const session = auth.session;
 
     try {
         const { id } = await params;
