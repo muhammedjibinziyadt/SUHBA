@@ -6,13 +6,12 @@ import { BarChart3, BookOpen, Eye, FileText, Loader2, Search, Users } from 'luci
 interface AnalyticsData {
     totalDars: number;
     activeDars: number;
-    totalCoordinators: number;
-    activeStudents: number;
+    activeCommitteeMembers: number;
     totalAuthors: number;
     totalArticles: number;
     publishedArticles: number;
     approvedArticles: number;
-    pendingReviewArticles: number;
+    draftArticles: number;
     totalIssues: number;
     publishedIssues: number;
     totalViews: number;
@@ -35,13 +34,19 @@ export default function AnalyticsPanel() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        let active = true;
         fetch('/api/analytics')
             .then((r) => r.json())
             .then((json) => {
-                if (json.success && json.data) setData(json.data);
+                if (active && json.success && json.data) setData(json.data);
             })
             .catch(console.error)
-            .finally(() => setLoading(false));
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     if (loading) {
@@ -63,15 +68,15 @@ export default function AnalyticsPanel() {
 
     const stats = [
         { label: 'Total Dars', value: data.totalDars ?? data.activeDars, icon: Users },
-        { label: 'Coordinators', value: data.totalCoordinators ?? 0, icon: Users },
-        { label: 'Students', value: data.activeStudents, icon: Users },
+        { label: 'Committee Members', value: data.activeCommitteeMembers ?? 0, icon: Users },
         { label: 'Authors', value: data.totalAuthors ?? 0, icon: Users },
         { label: 'Total Articles', value: data.totalArticles, icon: FileText },
-        { label: 'Pending Review', value: data.pendingReviewArticles, icon: BarChart3 },
-        { label: 'Approved', value: data.approvedArticles ?? 0, icon: FileText },
+        { label: 'Drafts / Pending', value: data.draftArticles ?? 0, icon: BarChart3 },
+        { label: 'Approved Articles', value: data.approvedArticles ?? 0, icon: FileText },
         { label: 'Published Articles', value: data.publishedArticles, icon: FileText },
-        { label: 'Total Issues', value: data.totalIssues ?? data.publishedIssues, icon: BookOpen },
-        { label: 'Readers / Views', value: data.totalViews, icon: Eye },
+        { label: 'Total Editions', value: data.totalIssues ?? 0, icon: BookOpen },
+        { label: 'Published Editions', value: data.publishedIssues ?? 0, icon: BookOpen },
+        { label: 'Reader Views', value: data.totalViews, icon: Eye },
     ];
 
     return (

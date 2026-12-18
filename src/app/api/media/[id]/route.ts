@@ -2,12 +2,12 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { Article, Issue, MediaAsset } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { hasPermission, requireCommitteePermission } from '@/lib/auth';
 import { isValidObjectId } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'chief_editor', 'editor']);
+    const session = await requireCommitteePermission('media');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -52,7 +52,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
             );
         }
 
-        if (force && !['admin', 'chief_editor'].includes(session.role)) {
+        if (force && !hasPermission(session, 'publish')) {
             return NextResponse.json(
                 { success: false, error: 'Only Admin or Chief Editor can force-delete a published asset.' },
                 { status: 403 }

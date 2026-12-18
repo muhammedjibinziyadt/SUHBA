@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { MediaAsset } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { getSession, hasPermission } from '@/lib/auth';
 import { cleanString } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 
@@ -34,15 +34,16 @@ function sanitizePublicId(rawName: string): string {
 }
 
 export async function POST(req: Request) {
-    const session = await requireRole([
-        'admin',
-        'chief_editor',
-        'editor',
-        'coordinator',
-        'student',
-    ]);
+    const session = await getSession();
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+    if (
+        !hasPermission(session, 'media') &&
+        !hasPermission(session, 'articles') &&
+        !hasPermission(session, 'site_content')
+    ) {
+        return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
     }
 
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;

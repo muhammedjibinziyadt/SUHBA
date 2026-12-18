@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { CoreMember } from '@/lib/models';
 import { INITIAL_CORE_MEMBERS } from '@/data/seed-data';
@@ -63,8 +63,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await requireCommitteePermission('site_content');
+    if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -53,10 +53,10 @@ export default async function AboutMagazinePage() {
                                 <span>നിലവിലെ പതിപ്പ് വായിക്കുക</span>
                             </Link>
                             <Link
-                                href="/portal/login"
+                                href="/magazine/issues"
                                 className="inline-flex items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-6 py-3 rounded-full text-sm font-semibold"
                             >
-                                <span>രചന സമർപ്പിക്കുക</span>
+                                <span>മുൻ പതിപ്പുകൾ</span>
                                 <ArrowRight className="w-4 h-4" />
                             </Link>
                         </div>

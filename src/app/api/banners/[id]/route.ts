@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
+import { getSession, hasPermission } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await getSession();
+    if (!session || (!hasPermission(session, 'site_content') && !hasPermission(session, 'media'))) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -32,8 +32,8 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await getSession();
+    if (!session || (!hasPermission(session, 'site_content') && !hasPermission(session, 'media'))) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { Article, Issue, MediaAsset } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { cleanString } from '@/lib/validation';
 
 export async function GET(req: Request) {
-    const session = await requireRole(['admin', 'chief_editor', 'editor', 'coordinator']);
+    const session = await requireCommitteePermission('media');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }

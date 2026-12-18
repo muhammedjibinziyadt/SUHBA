@@ -48,9 +48,12 @@ export default async function MagazineHomePage() {
     const featuredIssue = issues[0] || null;
     const previousIssues = issues.slice(1, 7);
     const featuredArticle = articles.find((a) => a.isFeatured) || articles[0] || null;
+    const editorsChoiceArticles = articles.filter((a) => a.isEditorsChoice).slice(0, 3);
+    const trendingArticles = articles.filter((a) => a.isTrending).slice(0, 3);
     const latestArticles = articles.slice(0, 6);
     const featuredAuthors = authors.slice(0, 6);
     const topDars = darsList.slice(0, 6);
+    const sections = settings.homepageSections;
 
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -87,17 +90,17 @@ export default async function MagazineHomePage() {
                                 </Link>
                             )}
                             <Link
-                                href="/portal/login"
+                                href="/magazine/articles"
                                 className="inline-flex items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-6 py-3 rounded-full text-sm font-semibold transition-all"
                             >
-                                <span>രചന സമർപ്പിക്കുക</span>
+                                <span>എല്ലാ രചനകളും</span>
                                 <ArrowRight className="w-4 h-4" />
                             </Link>
                         </div>
                     </div>
 
                     {/* B. Featured Issue */}
-                    {featuredIssue && (
+                    {sections?.showFeaturedIssue !== false && featuredIssue && (
                         <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
                             <div className="md:col-span-5 bg-slate-900 min-h-[280px] relative">
                                 {featuredIssue.coverImage ? (
@@ -153,7 +156,7 @@ export default async function MagazineHomePage() {
                     )}
 
                     {/* C. Featured Article */}
-                    {featuredArticle && (
+                    {sections?.showFeaturedArticle !== false && featuredArticle && (
                         <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 rounded-3xl p-8 sm:p-10 grid md:grid-cols-12 gap-8 items-center">
                             <div className="md:col-span-8 space-y-3">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -227,8 +230,40 @@ export default async function MagazineHomePage() {
                         )}
                     </div>
 
+                    {/* Editor's Choice */}
+                    {sections?.showEditorsChoice !== false && editorsChoiceArticles.length > 0 && (
+                        <div>
+                            <div className="flex items-center justify-between gap-4 mb-8">
+                                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                                    എഡിറ്റേഴ്സ് ചോയ്സ്
+                                </h2>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                                {editorsChoiceArticles.map((art) => (
+                                    <MagazineArticleCard key={art._id} article={art} />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Trending Articles */}
+                    {sections?.showTrending !== false && trendingArticles.length > 0 && (
+                        <div>
+                            <div className="flex items-center justify-between gap-4 mb-8">
+                                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                                    ട്രെൻഡിംഗ് രചനകൾ
+                                </h2>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                                {trendingArticles.map((art) => (
+                                    <MagazineArticleCard key={art._id} article={art} />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {/* E. Categories */}
-                    {categories.length > 0 && (
+                    {sections?.showCategories !== false && categories.length > 0 && (
                         <div>
                             <div className="flex items-center justify-between gap-4 mb-6">
                                 <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -262,7 +297,7 @@ export default async function MagazineHomePage() {
                     )}
 
                     {/* F. Previous Issues */}
-                    {previousIssues.length > 0 && (
+                    {sections?.showPreviousIssues !== false && previousIssues.length > 0 && (
                         <div>
                             <div className="flex items-center justify-between gap-4 mb-8">
                                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
@@ -285,7 +320,7 @@ export default async function MagazineHomePage() {
                     )}
 
                     {/* G. Contributors: Authors & Participating Dars */}
-                    {(featuredAuthors.length > 0 || topDars.length > 0) && (
+                    {sections?.showContributors !== false && (featuredAuthors.length > 0 || topDars.length > 0) && (
                         <div className="grid lg:grid-cols-2 gap-8">
                             {featuredAuthors.length > 0 && (
                                 <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8">
@@ -372,7 +407,7 @@ export default async function MagazineHomePage() {
                     )}
 
                     {/* H. Magazine Updates & Newsletter */}
-                    {announcements.length > 0 && (
+                    {sections?.showAnnouncements !== false && announcements.length > 0 && (
                         <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8">
                             <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
                                 <Megaphone className="w-5 h-5 text-emerald-600" />

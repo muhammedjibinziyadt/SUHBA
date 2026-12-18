@@ -9,12 +9,15 @@ import { DATA } from '@/data/links';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useAnnouncement } from '@/lib/providers/announcement-provider';
+import { useSiteSettings } from '@/lib/providers/site-settings-provider';
+import { SocialLinksRow } from '@/components/SocialLinksRow';
 import { isPortalPath } from '@/lib/portal-routes';
 
 export default function Header() {
     const [isScrolled, setIsScrolled] = useState(false);
     const pathname = usePathname();
     const { isVisible, height } = useAnnouncement();
+    const { socialLinks } = useSiteSettings();
     const [topOffset, setTopOffset] = useState(0);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const isAdminRoute = isPortalPath(pathname);
@@ -89,19 +92,8 @@ export default function Header() {
                 </nav>
 
                 <div className="flex items-center gap-3">
-                    <div className="hidden lg:flex items-center gap-1 pr-3 border-r border-slate-200 dark:border-slate-700 mr-2">
-                        {Object.values(DATA.contact.social).filter((s) => s.navbar).map((social) => (
-                            <a
-                                key={social.name}
-                                href={social.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={social.name}
-                                className="p-2 text-slate-500 hover:text-emerald-600 transition-colors"
-                            >
-                                <social.icon className="w-4 h-4" />
-                            </a>
-                        ))}
+                    <div className="hidden lg:flex items-center pr-3 border-r border-slate-200 dark:border-slate-700 mr-2">
+                        <SocialLinksRow links={socialLinks} variant="header" />
                     </div>
 
                     <Link href="/contact" prefetch={true} className="hidden sm:flex items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-2.5 rounded-full text-sm font-medium hover:scale-105 transition-transform shadow-lg hover:shadow-xl">
@@ -150,20 +142,7 @@ export default function Header() {
                     </nav>
 
                     <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-1">
-                            {Object.values(DATA.contact.social).filter((s) => s.navbar).map((social) => (
-                                <a
-                                    key={social.name}
-                                    href={social.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    aria-label={social.name}
-                                    className="p-2 text-slate-500 hover:text-emerald-600 transition-colors"
-                                >
-                                    <social.icon className="w-4 h-4" />
-                                </a>
-                            ))}
-                        </div>
+                        <SocialLinksRow links={socialLinks} variant="header" />
 
                         <Link
                             href="/contact"

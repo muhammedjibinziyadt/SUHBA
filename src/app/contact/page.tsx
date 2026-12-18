@@ -5,12 +5,12 @@ import {
   Mail,
   Phone,
   MapPin,
-  Facebook,
-  Instagram,
-  Youtube,
 } from 'lucide-react'
+import { useSiteSettings } from '@/lib/providers/site-settings-provider'
+import { CopyableEmailBadge, SocialLinksRow } from '@/components/SocialLinksRow'
 
 const ContactSection = () => {
+  const { contactEmail, socialLinks } = useSiteSettings()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -75,19 +75,14 @@ const ContactSection = () => {
     {
       icon: <Mail className="w-6 h-6" />,
       title: "ഇമെയിൽ ചെയ്യുക",
-      details: ["jamianooriya@gmail.com"]
+      details: [contactEmail],
+      isEmail: true,
     },
     {
       icon: <Phone className="w-6 h-6" />,
       title: "വിളിക്കുക",
       details: ["+91 98470 70200", "+91 97473 99584"]
     }
-  ]
-
-  const socialLinks = [
-    { icon: <Facebook className="w-5 h-5" />, url: "#", label: "Facebook" },
-    { icon: <Instagram className="w-5 h-5" />, url: "#", label: "Instagram" },
-    { icon: <Youtube className="w-5 h-5" />, url: "#", label: "YouTube" }
   ]
 
   return (
@@ -119,9 +114,13 @@ const ContactSection = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{item.title}</h3>
-                    {item.details.map((detail, i) => (
-                      <p key={i} className="text-slate-600 dark:text-slate-400 leading-relaxed">{detail}</p>
-                    ))}
+                    {'isEmail' in item && item.isEmail ? (
+                      <CopyableEmailBadge email={contactEmail} className="mt-1 flex-wrap" />
+                    ) : (
+                      item.details.map((detail, i) => (
+                        <p key={i} className="text-slate-600 dark:text-slate-400 leading-relaxed">{detail}</p>
+                      ))
+                    )}
                   </div>
                 </div>
               ))}
@@ -129,18 +128,7 @@ const ContactSection = () => {
 
             <div className="pt-12 border-t border-slate-200 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">സോഷ്യൽ മീഡിയയിൽ പിന്തുടരുക</h3>
-              <div className="flex gap-4">
-                {socialLinks.map((social, index) => (
-                  <a
-                    key={index}
-                    href={social.url}
-                    className="w-12 h-12 rounded-full border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white transition-all duration-300"
-                    aria-label={social.label}
-                  >
-                    {social.icon}
-                  </a>
-                ))}
-              </div>
+              <SocialLinksRow links={socialLinks} variant="contact" />
             </div>
           </div>
 

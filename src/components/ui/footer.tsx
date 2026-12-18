@@ -1,18 +1,14 @@
 'use client'
 
-import { ChevronUp, Facebook, Instagram, MessageCircle, Youtube } from 'lucide-react'
+import { ChevronUp } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { isPortalPath } from '@/lib/portal-routes'
-
-const SOCIAL_LINKS = [
-    { name: 'Facebook', icon: Facebook, href: 'https://www.facebook.com/suhba' },
-    { name: 'Instagram', icon: Instagram, href: 'https://www.instagram.com/suhba' },
-    { name: 'YouTube', icon: Youtube, href: 'https://www.youtube.com/@suhba' },
-    { name: 'WhatsApp', icon: MessageCircle, href: 'https://wa.me/919847070200' },
-]
+import { useSiteSettings } from '@/lib/providers/site-settings-provider'
+import { CopyableEmailBadge, SocialLinksRow } from '@/components/SocialLinksRow'
 
 export default function Footer() {
     const pathname = usePathname()
+    const { contactEmail, socialLinks } = useSiteSettings()
     const currentYear = new Date().getFullYear()
 
     if (isPortalPath(pathname)) return null
@@ -23,24 +19,14 @@ export default function Footer() {
 
     return (
         <footer className="bg-slate-100/90 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
-            <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
+            <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400 text-center md:text-left">
                     © Copyright {currentYear} - SUHBA. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.
                 </p>
 
-                <div className="flex items-center gap-2.5">
-                    {SOCIAL_LINKS.map((social) => (
-                        <a
-                            key={social.name}
-                            href={social.href}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={social.name}
-                            className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 flex items-center justify-center transition-colors"
-                        >
-                            <social.icon className="w-4 h-4" />
-                        </a>
-                    ))}
+                <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-5">
+                    <SocialLinksRow links={socialLinks} variant="footer" />
+                    <CopyableEmailBadge email={contactEmail} compact />
                 </div>
 
                 <button

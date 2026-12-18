@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2, Upload, Users } from 'lucide-react';
+import { Edit3, Loader2, Plus, Trash2, Upload, Users } from 'lucide-react';
 import { uploadMediaFile } from '@/lib/upload-client';
 
 interface AuthorRecord {
@@ -26,6 +26,7 @@ export default function AuthorManager() {
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [editingId, setEditingId] = useState<string | null>(null);
 
     const [form, setForm] = useState({
         name: '',
@@ -52,8 +53,28 @@ export default function AuthorManager() {
     };
 
     useEffect(() => {
-        loadData();
+        let active = true;
+        Promise.all([fetch('/api/authors?all=true'), fetch('/api/dars?all=true')])
+            .then(async ([auRes, dRes]) => {
+                const auJson = await auRes.json();
+                const dJson = await dRes.json();
+                if (!active) return;
+                if (auJson.success) setAuthors(auJson.data || []);
+                if (dJson.success) setDarsList(dJson.data || []);
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
+
+    const resetForm = () => {
+        setEditingId(null);
+        setForm({ name: '', designation: '', darsId: '', photo: '', bio: '', isFeatured: false });
+    };
 
     const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -69,24 +90,38 @@ export default function AuthorManager() {
         }
     };
 
-    const handleCreate = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
         try {
-            const res = await fetch('/api/authors', {
-                method: 'POST',
+            const url = editingId ? `/api/authors/${editingId}` : '/api/authors';
+            const method = editingId ? 'PUT' : 'POST';
+            const res = await fetch(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(form),
             });
             const json = await res.json();
             if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
-            setForm({ name: '', designation: '', darsId: '', photo: '', bio: '', isFeatured: false });
+            resetForm();
             await loadData();
         } catch (err) {
             alert(err instanceof Error ? err.message : 'Failed');
         } finally {
             setSaving(false);
         }
+    };
+
+    const startEdit = (au: AuthorRecord) => {
+        setEditingId(au._id);
+        setForm({
+            name: au.name || '',
+            designation: au.designation || '',
+            darsId: au.darsId?._id || '',
+            photo: au.photo || '',
+            bio: au.bio || '',
+            isFeatured: Boolean(au.isFeatured),
+        });
     };
 
     const handleDelete = async (id: string) => {
@@ -107,11 +142,22 @@ export default function AuthorManager() {
     return (
         <div className="grid lg:grid-cols-3 gap-8">
             <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 h-fit">
-                <h2 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-                    <Plus className="w-5 h-5 text-emerald-500" />
-                    <span>Add Author Profile</span>
-                </h2>
-                <form onSubmit={handleCreate} className="space-y-3.5">
+                <div className="flex items-center justify-between mb-5">
+                    <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                        <Plus className="w-5 h-5 text-emerald-500" />
+                        <span>{editingId ? 'Edit Author Profile' : 'Add Author Profile'}</span>
+                    </h2>
+                    {editingId && (
+                        <button
+                            type="button"
+                            onClick={resetForm}
+                            className="text-xs text-slate-400 hover:text-white"
+                        >
+                            Cancel
+                        </button>
+                    )}
+                </div>
+                <form onSubmit={handleSubmit} className="space-y-3.5">
                     <input
                         type="text"
                         required
@@ -165,14 +211,14 @@ export default function AuthorManager() {
                             checked={form.isFeatured}
                             onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
                         />
-                        <span>Featured Contributor</span>
+                        <span>Featured Author</span>
                     </label>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
+                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold cursor-pointer"
                     >
-                        {saving ? 'Saving...' : 'Create Author'}
+                        {saving ? 'Saving...' : editingId ? 'Update Author' : 'Create Author'}
                     </button>
                 </form>
             </div>
@@ -203,13 +249,24 @@ export default function AuthorManager() {
                                     </p>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => handleDelete(au._id)}
-                                className="p-1.5 text-slate-400 hover:text-red-400 shrink-0"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => startEdit(au)}
+                                    className="p-1.5 text-slate-400 hover:text-emerald-400 cursor-pointer"
+                                    title="Edit Author"
+                                >
+                                    <Edit3 className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDelete(au._id)}
+                                    className="p-1.5 text-slate-400 hover:text-red-400 cursor-pointer"
+                                    title="Delete Author"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
                     ))}
                 </div>

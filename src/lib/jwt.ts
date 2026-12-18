@@ -7,24 +7,61 @@ export type UserRole =
     | 'admin'
     | 'chief_editor'
     | 'editor'
-    | 'coordinator'
-    | 'student'
-    | 'reader';
+    | 'media_manager'
+    | 'content_manager';
 
-const ALL_ROLES: UserRole[] = [
+export const COMMITTEE_ROLES: UserRole[] = [
     'admin',
     'chief_editor',
     'editor',
-    'coordinator',
-    'student',
-    'reader',
+    'media_manager',
+    'content_manager',
 ];
+
+export type PermissionKey =
+    | 'articles'
+    | 'issues'
+    | 'publish'
+    | 'categories'
+    | 'authors'
+    | 'dars'
+    | 'media'
+    | 'site_content'
+    | 'settings'
+    | 'users'
+    | 'audit'
+    | 'analytics';
+
+export const ALL_PERMISSIONS: PermissionKey[] = [
+    'articles',
+    'issues',
+    'publish',
+    'categories',
+    'authors',
+    'dars',
+    'media',
+    'site_content',
+    'settings',
+    'users',
+    'audit',
+    'analytics',
+];
+
+export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
+    admin: ALL_PERMISSIONS,
+    chief_editor: ['articles', 'issues', 'publish', 'categories', 'authors', 'dars', 'media', 'settings', 'analytics'],
+    editor: ['articles', 'issues', 'categories', 'authors', 'media', 'analytics'],
+    media_manager: ['media', 'site_content'],
+    content_manager: ['articles', 'categories', 'authors', 'dars', 'site_content'],
+};
 
 export interface SessionPayload {
     sub: string;
     role: UserRole;
     name: string;
-    darsId?: string;
+    username?: string;
+    tv?: number;
+    permissions?: PermissionKey[];
 }
 
 function getJwtSecretBytes(): Uint8Array {
@@ -37,9 +74,12 @@ function getJwtSecretBytes(): Uint8Array {
 
 export async function signAdminToken(): Promise<string> {
     return signSessionToken({
-        sub: 'admin',
+        sub: 'env-admin',
         role: 'admin',
-        name: process.env.ADMIN_NAME || 'Administrator',
+        name: process.env.ADMIN_NAME || 'Super Admin',
+        username: (process.env.ADMIN_USERNAME || 'admin').toLowerCase(),
+        tv: 0,
+        permissions: ALL_PERMISSIONS,
     });
 }
 
@@ -48,11 +88,13 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
         sub: payload.sub,
         role: payload.role,
         name: payload.name,
-        darsId: payload.darsId || '',
+        username: payload.username || '',
+        tv: typeof payload.tv === 'number' ? payload.tv : 0,
+        permissions: Array.isArray(payload.permissions) ? payload.permissions : [],
     })
         .setProtectedHeader({ alg: 'HS256' })
         .setIssuedAt()
-        .setExpirationTime('24h')
+        .setExpirationTime('12h')
         .sign(getJwtSecretBytes());
 }
 
@@ -60,17 +102,21 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     try {
         const verified = await jwtVerify(token, getJwtSecretBytes());
         const role = verified.payload.role as UserRole | undefined;
-        if (!role || !ALL_ROLES.includes(role)) {
+        if (!role || !COMMITTEE_ROLES.includes(role)) {
             return null;
         }
+        const rawPerms = Array.isArray(verified.payload.permissions)
+            ? (verified.payload.permissions.filter((p): p is PermissionKey =>
+                  ALL_PERMISSIONS.includes(p as PermissionKey)
+              ))
+            : [];
         return {
             sub: typeof verified.payload.sub === 'string' ? verified.payload.sub : '',
             role,
-            name: typeof verified.payload.name === 'string' ? verified.payload.name : 'User',
-            darsId:
-                typeof verified.payload.darsId === 'string' && verified.payload.darsId
-                    ? verified.payload.darsId
-                    : undefined,
+            name: typeof verified.payload.name === 'string' ? verified.payload.name : 'Committee Member',
+            username: typeof verified.payload.username === 'string' ? verified.payload.username : undefined,
+            tv: typeof verified.payload.tv === 'number' ? verified.payload.tv : 0,
+            permissions: rawPerms.length > 0 ? rawPerms : DEFAULT_ROLE_PERMISSIONS[role],
         };
     } catch {
         return null;

@@ -11,30 +11,30 @@ export const DATA = {
     { href: "/contact", icon: ContactIcon, label: "Contact Us" },
   ],
   contact: {
-    email: "jqrqiya@gmail.com",
-    tel: "+91 98sss0",
+    email: "Suhba313@gmail.com",
+    tel: "+91 98470 70200",
     social: {
       Instagram: {
         name: "Instagram",
-        url: "https://www.instagram.com/suhba/?hl=en",
+        url: "https://www.instagram.com/suhba_alathurpadidars?dmpr=MWkzOGxueG15ODVzbg==",
         icon: Icons.instagram,
         navbar: true,
       },
       Facebook: {
         name: "Facebook",
-        url: "https://www.facebook.com/suhba",
+        url: "",
         icon: Icons.facebook,
         navbar: true,
       },
       Youtube: {
         name: "Youtube",
-        url: "https://www.youtube.com/@SUHBA",
+        url: "https://youtube.com/@suhbstudentsunion?si=4UKjaTxwM2Rwd8vl",
         icon: Icons.youtube,
         navbar: true,
       },
       email: {
         name: "Send Email",
-        url: "mailto:jassa@gmail.com",
+        url: "mailto:Suhba313@gmail.com",
         icon: Icons.email,
         navbar: false,
       },

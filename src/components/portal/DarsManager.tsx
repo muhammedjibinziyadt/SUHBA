@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Building2, CheckCircle, Edit3, Loader2, MapPin, Phone, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { Building2, Edit3, Loader2, MapPin, Phone, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { uploadMediaFile } from '@/lib/upload-client';
 
 interface DarsRecord {
@@ -14,26 +14,11 @@ interface DarsRecord {
     phoneNumber?: string;
     image?: string;
     description?: string;
-    coordinatorId?: { _id: string; name: string; username: string } | string | null;
     isActive: boolean;
 }
 
-interface UserOption {
-    _id: string;
-    name: string;
-    username: string;
-    role: string;
-}
-
-export default function DarsManager({
-    mode = 'admin',
-    ownDarsId = '',
-}: {
-    mode?: 'admin' | 'coordinator';
-    ownDarsId?: string;
-}) {
+export default function DarsManager({ mode = 'admin' }: { mode?: 'admin' }) {
     const [darsList, setDarsList] = useState<DarsRecord[]>([]);
-    const [coordinators, setCoordinators] = useState<UserOption[]>([]);
     const [loading, setLoading] = useState(true);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
@@ -49,45 +34,15 @@ export default function DarsManager({
         phoneNumber: '',
         image: '',
         description: '',
-        coordinatorId: '',
         isActive: true,
     });
 
     const loadData = async () => {
         try {
-            const requests: Promise<Response>[] = [fetch('/api/dars?all=true')];
-            if (mode === 'admin') {
-                requests.push(fetch('/api/users?role=coordinator'));
-            }
-            const responses = await Promise.all(requests);
-            const darsJson = await responses[0].json();
+            const res = await fetch('/api/dars?all=true');
+            const darsJson = await res.json();
             if (darsJson.success && Array.isArray(darsJson.data)) {
-                const list: DarsRecord[] = darsJson.data;
-                setDarsList(list);
-                if (mode === 'coordinator') {
-                    const mine = list.find((d) => d._id === ownDarsId) || list[0];
-                    if (mine && !editingId) {
-                        setEditingId(mine._id);
-                        setForm({
-                            serialNumber: typeof mine.serialNumber === 'number' ? String(mine.serialNumber) : '',
-                            name: mine.name || '',
-                            place: mine.place || '',
-                            district: mine.district || '',
-                            usthadName: mine.usthadName || '',
-                            phoneNumber: mine.phoneNumber || '',
-                            image: mine.image || '',
-                            description: mine.description || '',
-                            coordinatorId: '',
-                            isActive: mine.isActive,
-                        });
-                    }
-                }
-            }
-            if (responses[1]) {
-                const userJson = await responses[1].json();
-                if (userJson.success && Array.isArray(userJson.data)) {
-                    setCoordinators(userJson.data);
-                }
+                setDarsList(darsJson.data);
             }
         } catch (err) {
             console.error(err);
@@ -97,8 +52,22 @@ export default function DarsManager({
     };
 
     useEffect(() => {
-        loadData();
-    }, [mode, ownDarsId]);
+        let active = true;
+        fetch('/api/dars?all=true')
+            .then((r) => r.json())
+            .then((darsJson) => {
+                if (active && darsJson.success && Array.isArray(darsJson.data)) {
+                    setDarsList(darsJson.data);
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const resetForm = () => {
         setEditingId(null);
@@ -111,7 +80,6 @@ export default function DarsManager({
             phoneNumber: '',
             image: '',
             description: '',
-            coordinatorId: '',
             isActive: true,
         });
     };
@@ -145,7 +113,7 @@ export default function DarsManager({
             if (!res.ok || !json.success) {
                 throw new Error(json.error || 'Failed to save Dars');
             }
-            if (mode === 'admin') resetForm();
+            resetForm();
             await loadData();
         } catch (err) {
             alert(err instanceof Error ? err.message : 'Save failed');
@@ -155,10 +123,6 @@ export default function DarsManager({
     };
 
     const startEdit = (item: DarsRecord) => {
-        const coordId =
-            item.coordinatorId && typeof item.coordinatorId === 'object'
-                ? item.coordinatorId._id
-                : item.coordinatorId || '';
         setEditingId(item._id);
         setForm({
             serialNumber: typeof item.serialNumber === 'number' ? String(item.serialNumber) : '',
@@ -169,7 +133,6 @@ export default function DarsManager({
             phoneNumber: item.phoneNumber || '',
             image: item.image || '',
             description: item.description || '',
-            coordinatorId: String(coordId),
             isActive: Boolean(item.isActive),
         });
     };
@@ -214,21 +177,15 @@ export default function DarsManager({
     }
 
     return (
-        <div className={`grid ${mode === 'admin' ? 'lg:grid-cols-3' : 'max-w-2xl mx-auto'} gap-8`}>
-            <div className={mode === 'admin' ? 'lg:col-span-1' : ''}>
+        <div className="grid lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-1">
                 <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 sticky top-24">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
                             <Plus className="w-5 h-5 text-emerald-500" />
-                            <span>
-                                {mode === 'coordinator'
-                                    ? 'My Dars Profile'
-                                    : editingId
-                                    ? 'Edit Dars'
-                                    : 'Add New Dars'}
-                            </span>
+                            <span>{editingId ? 'Edit Dars' : 'Add New Dars'}</span>
                         </h2>
-                        {mode === 'admin' && editingId && (
+                        {editingId && (
                             <button
                                 type="button"
                                 onClick={resetForm}
@@ -240,34 +197,19 @@ export default function DarsManager({
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        {mode === 'admin' && (
-                            <div className="grid grid-cols-3 gap-3">
-                                <div className="col-span-1">
-                                    <label className="block text-xs font-medium text-slate-500 mb-1">Serial No.</label>
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        value={form.serialNumber}
-                                        onChange={(e) => setForm({ ...form, serialNumber: e.target.value })}
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
-                                        placeholder="1-41"
-                                    />
-                                </div>
-                                <div className="col-span-2">
-                                    <label className="block text-xs font-medium text-slate-500 mb-1">Dars Name</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={form.name}
-                                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
-                                        placeholder="e.g. കൊടിഞ്ഞി ദർസ്"
-                                    />
-                                </div>
+                        <div className="grid grid-cols-3 gap-3">
+                            <div className="col-span-1">
+                                <label className="block text-xs font-medium text-slate-500 mb-1">Serial No.</label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    value={form.serialNumber}
+                                    onChange={(e) => setForm({ ...form, serialNumber: e.target.value })}
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                                    placeholder="1-41"
+                                />
                             </div>
-                        )}
-                        {mode === 'coordinator' && (
-                            <div>
+                            <div className="col-span-2">
                                 <label className="block text-xs font-medium text-slate-500 mb-1">Dars Name</label>
                                 <input
                                     type="text"
@@ -278,7 +220,7 @@ export default function DarsManager({
                                     placeholder="e.g. കൊടിഞ്ഞി ദർസ്"
                                 />
                             </div>
-                        )}
+                        </div>
 
                         <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1">
@@ -367,36 +309,15 @@ export default function DarsManager({
                             />
                         </div>
 
-                        {mode === 'admin' && (
-                            <>
-                                <div>
-                                    <label className="block text-xs font-medium text-slate-500 mb-1">
-                                        Assign Coordinator (Optional)
-                                    </label>
-                                    <select
-                                        value={form.coordinatorId}
-                                        onChange={(e) => setForm({ ...form, coordinatorId: e.target.value })}
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-white text-sm focus:border-emerald-500 focus:outline-none"
-                                    >
-                                        <option value="">Unassigned</option>
-                                        {coordinators.map((c) => (
-                                            <option key={c._id} value={c._id}>
-                                                {c.name} (@{c.username})
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={form.isActive}
-                                        onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                                        className="rounded border-slate-700"
-                                    />
-                                    <span>Active on Public Dars Directory</span>
-                                </label>
-                            </>
-                        )}
+                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={form.isActive}
+                                onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                                className="rounded border-slate-700"
+                            />
+                            <span>Active on Public Dars Directory</span>
+                        </label>
                         <button
                             type="submit"
                             disabled={saving}
@@ -483,12 +404,6 @@ export default function DarsManager({
                                                     <p className="text-xs text-slate-400 flex items-center gap-1 mb-1">
                                                         <MapPin className="w-3 h-3" />
                                                         <span>{[d.place, d.district].filter(Boolean).join(', ')}</span>
-                                                    </p>
-                                                )}
-                                                {d.coordinatorId && typeof d.coordinatorId === 'object' && (
-                                                    <p className="text-xs text-slate-500 inline-flex items-center gap-1">
-                                                        <CheckCircle className="w-3 h-3 text-emerald-500" />
-                                                        Coordinator: {d.coordinatorId.name}
                                                     </p>
                                                 )}
                                             </div>

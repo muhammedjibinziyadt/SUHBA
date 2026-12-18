@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Author } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'chief_editor', 'editor']);
+    const session = await requireCommitteePermission('authors');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -57,6 +58,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         });
 
         invalidateCachePrefixes(['mag:']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/authors');
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to update author' }, { status: 500 });
@@ -64,7 +67,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'chief_editor']);
+    const session = await requireCommitteePermission('authors');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -81,7 +84,17 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
             return NextResponse.json({ success: false, error: 'Author not found' }, { status: 404 });
         }
 
+        await recordAuditLog({
+            session,
+            action: 'author_deleted',
+            targetType: 'Author',
+            targetId: id,
+            details: deleted.name,
+        });
+
         invalidateCachePrefixes(['mag:']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/authors');
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to delete author' }, { status: 500 });

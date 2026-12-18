@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { Article, ArticleTranslation } from '@/lib/models';
-import { getSession } from '@/lib/auth';
+import { hasPermission, requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
@@ -18,8 +18,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
         const query: Record<string, unknown> = { sourceArticleId: id };
         if (includeDrafts) {
-            const session = await getSession();
-            if (!session || !['admin', 'chief_editor', 'editor', 'coordinator', 'student'].includes(session.role)) {
+            const session = await requireCommitteePermission('articles');
+            if (!session) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
         } else {
@@ -35,8 +35,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await getSession();
-    if (!session || !['admin', 'chief_editor', 'editor', 'coordinator', 'student'].includes(session.role)) {
+    const session = await requireCommitteePermission('articles');
+    if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -63,11 +63,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             return NextResponse.json({ success: false, error: 'Source article not found' }, { status: 404 });
         }
 
-        const isEditorial = ['admin', 'chief_editor', 'editor'].includes(session.role);
-        // Never allow non-editorial roles to auto-publish translations without editorial verification
+        const canPublish = hasPermission(session, 'publish');
         const status =
-            isEditorial && ['draft', 'verified', 'published'].includes(body?.status)
-                ? body.status
+            ['draft', 'verified', 'published'].includes(body?.status)
+                ? body.status === 'published' && !canPublish
+                    ? 'verified'
+                    : body.status
                 : 'draft';
 
         const updated = await ArticleTranslation.findOneAndUpdate(

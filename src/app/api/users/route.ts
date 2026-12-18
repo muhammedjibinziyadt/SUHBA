@@ -1,15 +1,22 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
-import { Dars, User } from '@/lib/models';
+import { User } from '@/lib/models';
 import { requireRole } from '@/lib/auth';
 import { hashPassword } from '@/lib/password';
-import { cleanString, isValidObjectId } from '@/lib/validation';
-import type { UserRole } from '@/lib/jwt';
+import { cleanString } from '@/lib/validation';
+import { recordAuditLog } from '@/lib/audit';
+import {
+    ALL_PERMISSIONS,
+    COMMITTEE_ROLES,
+    DEFAULT_ROLE_PERMISSIONS,
+    type PermissionKey,
+    type UserRole,
+} from '@/lib/jwt';
 
-const ALLOWED_ROLES = new Set<UserRole>(['admin', 'chief_editor', 'editor', 'coordinator', 'student', 'reader']);
+const ALLOWED_ROLES = new Set<UserRole>(COMMITTEE_ROLES);
 
 export async function GET(req: Request) {
-    const session = await requireRole(['admin', 'chief_editor', 'coordinator']);
+    const session = await requireRole(['admin']);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -20,31 +27,24 @@ export async function GET(req: Request) {
         const { searchParams } = new URL(req.url);
         const roleFilter = cleanString(searchParams.get('role'), 30);
 
-        if (session.role === 'coordinator') {
-            if (!session.darsId) {
-                return NextResponse.json({ success: true, data: [] });
-            }
-            query.role = 'student';
-            query.darsId = session.darsId;
-        } else if (roleFilter && ALLOWED_ROLES.has(roleFilter as UserRole)) {
+        if (roleFilter && ALLOWED_ROLES.has(roleFilter as UserRole)) {
             query.role = roleFilter;
         }
 
         const users = await User.find(query)
             .select('-passwordHash')
-            .populate('darsId', 'name place')
             .sort({ createdAt: -1 })
             .lean();
 
         return NextResponse.json({ success: true, data: users });
     } catch (error) {
-        console.error('Error fetching users:', error);
+        console.error('Error fetching committee users:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch users' }, { status: 500 });
     }
 }
 
 export async function POST(req: Request) {
-    const session = await requireRole(['admin', 'coordinator']);
+    const session = await requireRole(['admin']);
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -55,11 +55,11 @@ export async function POST(req: Request) {
         const username = cleanString(body?.username, 60).toLowerCase();
         const email = cleanString(body?.email, 160).toLowerCase();
         const password = typeof body?.password === 'string' ? body.password : '';
-        const requestedRole = (cleanString(body?.role, 30) || 'student') as UserRole;
+        const role = (cleanString(body?.role, 30) || 'editor') as UserRole;
 
-        if (!name || !username || password.length < 6) {
+        if (!name || !username || password.length < 8) {
             return NextResponse.json(
-                { success: false, error: 'Name, username, and password (min 6 chars) are required' },
+                { success: false, error: 'Name, username, and strong password (min 8 chars) are required' },
                 { status: 400 }
             );
         }
@@ -71,41 +71,49 @@ export async function POST(req: Request) {
             );
         }
 
-        const role: UserRole = session.role === 'coordinator' ? 'student' : requestedRole;
         if (!ALLOWED_ROLES.has(role)) {
-            return NextResponse.json({ success: false, error: 'Invalid role' }, { status: 400 });
+            return NextResponse.json({ success: false, error: 'Invalid committee role' }, { status: 400 });
         }
 
-        const darsId = session.role === 'coordinator' ? session.darsId || '' : cleanString(body?.darsId, 60);
-        if ((role === 'student' || role === 'coordinator') && (!darsId || !isValidObjectId(darsId))) {
-            return NextResponse.json(
-                { success: false, error: 'Valid darsId is required for student or coordinator' },
-                { status: 400 }
-            );
-        }
+        const customPermissions = Array.isArray(body?.permissions)
+            ? body.permissions.filter((p: unknown): p is PermissionKey =>
+                  ALL_PERMISSIONS.includes(p as PermissionKey)
+              )
+            : [];
+        const permissions =
+            role === 'admin'
+                ? ALL_PERMISSIONS
+                : customPermissions.length > 0
+                ? customPermissions
+                : DEFAULT_ROLE_PERMISSIONS[role];
 
         await dbConnect();
-        if (darsId) {
-            const darsExists = await Dars.findById(darsId).lean();
-            if (!darsExists) {
-                return NextResponse.json({ success: false, error: 'Dars not found' }, { status: 404 });
-            }
-        }
 
         const existing = await User.findOne({ username }).lean();
         if (existing) {
             return NextResponse.json({ success: false, error: 'Username already exists' }, { status: 409 });
         }
 
+        const now = new Date();
         const created = await User.create({
             name,
             username,
             email: email || undefined,
             passwordHash: hashPassword(password),
             role,
-            darsId: darsId || undefined,
+            permissions,
+            tokenVersion: 0,
             status: 'active',
-            createdAt: new Date(),
+            createdAt: now,
+            updatedAt: now,
+        });
+
+        await recordAuditLog({
+            session,
+            action: 'committee_user_created',
+            targetType: 'User',
+            targetId: String(created._id),
+            details: `${created.username} (${created.role})`,
         });
 
         return NextResponse.json(
@@ -117,14 +125,14 @@ export async function POST(req: Request) {
                     username: created.username,
                     email: created.email,
                     role: created.role,
-                    darsId: created.darsId,
+                    permissions: created.permissions,
                     status: created.status,
                 },
             },
             { status: 201 }
         );
     } catch (error) {
-        console.error('Error creating user:', error);
-        return NextResponse.json({ success: false, error: 'Failed to create user' }, { status: 400 });
+        console.error('Error creating committee user:', error);
+        return NextResponse.json({ success: false, error: 'Failed to create committee user' }, { status: 400 });
     }
 }

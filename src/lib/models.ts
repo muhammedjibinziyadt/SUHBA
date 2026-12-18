@@ -111,21 +111,24 @@ const UserSchema = new Schema({
     passwordHash: { type: String, required: true },
     role: {
         type: String,
-        enum: ['admin', 'chief_editor', 'editor', 'coordinator', 'student', 'reader'],
+        enum: ['admin', 'chief_editor', 'editor', 'media_manager', 'content_manager'],
         required: true,
     },
-    darsId: { type: Schema.Types.ObjectId, ref: 'Dars' },
-    status: { type: String, enum: ['pending', 'active', 'suspended'], default: 'active' },
+    permissions: { type: [String], default: [] },
+    tokenVersion: { type: Number, default: 0 },
+    lastLoginAt: { type: Date },
+    status: { type: String, enum: ['active', 'suspended'], default: 'active' },
     createdAt: { type: Date, default: Date.now },
+    updatedAt: { type: Date, default: Date.now },
 });
 
 if (models.User) {
     const roleEnum = (models.User.schema.path('role') as { enumValues?: string[] } | undefined)?.enumValues;
-    if (!roleEnum || !roleEnum.includes('chief_editor')) {
+    if (!roleEnum || !roleEnum.includes('media_manager') || !models.User.schema.path('tokenVersion')) {
         delete models.User;
     }
 }
-const User = registerModel('User', UserSchema);
+const User = registerModel('User', UserSchema, 'tokenVersion');
 
 const CategorySchema = new Schema({
     name: { type: String, required: true },
@@ -133,12 +136,15 @@ const CategorySchema = new Schema({
     nameAr: { type: String, default: '' },
     slug: { type: String, required: true, unique: true },
     description: { type: String, default: '' },
+    thumbnail: { type: String, default: '' },
+    icon: { type: String, default: '' },
     order: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
     createdAt: { type: Date, default: Date.now },
+    updatedAt: { type: Date, default: Date.now },
 });
 
-const Category = registerModel('Category', CategorySchema, 'nameMl');
+const Category = registerModel('Category', CategorySchema, 'thumbnail');
 
 const AuthorSchema = new Schema({
     name: { type: String, required: true },
@@ -283,20 +289,27 @@ const ArticleSchema = new Schema({
     content: { type: String, required: true },
     contentHtml: { type: String, default: '' },
     coverImage: { type: String, default: '' },
+    imageCaption: { type: String, default: '' },
     additionalImages: { type: [String], default: [] },
     documentUrl: { type: String, default: '' },
     documentType: { type: String, default: '' },
     category: { type: String, default: 'general' },
     categoryId: { type: Schema.Types.ObjectId, ref: 'Category' },
+    additionalCategoryIds: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
     language: { type: String, enum: ['ml', 'en', 'ar'], default: 'ml' },
     authorId: { type: Schema.Types.ObjectId, ref: 'User' },
     authorProfileId: { type: Schema.Types.ObjectId, ref: 'Author' },
     authorName: { type: String, required: true },
+    authorPhoto: { type: String, default: '' },
     darsId: { type: Schema.Types.ObjectId, ref: 'Dars' },
     issueId: { type: Schema.Types.ObjectId, ref: 'Issue' },
     references: { type: [String], default: [] },
+    quotations: { type: [String], default: [] },
+    tags: { type: [String], default: [] },
     originalityDeclared: { type: Boolean, default: false },
     isFeatured: { type: Boolean, default: false },
+    isEditorsChoice: { type: Boolean, default: false },
+    isTrending: { type: Boolean, default: false },
     seoTitle: { type: String, default: '' },
     metaDescription: { type: String, default: '' },
     currentVersion: { type: Number, default: 1 },
@@ -327,7 +340,7 @@ const ArticleSchema = new Schema({
     updatedAt: { type: Date, default: Date.now },
 });
 
-const Article = registerModel('Article', ArticleSchema, 'contentHtml');
+const Article = registerModel('Article', ArticleSchema, 'isEditorsChoice');
 
 const ArticleVersionSchema = new Schema({
     articleId: { type: Schema.Types.ObjectId, ref: 'Article', required: true },
@@ -387,7 +400,7 @@ const NotificationSchema = new Schema({
     recipientId: { type: Schema.Types.ObjectId, ref: 'User' },
     targetRole: {
         type: String,
-        enum: ['admin', 'chief_editor', 'editor', 'coordinator', 'student', 'reader'],
+        enum: ['admin', 'chief_editor', 'editor', 'media_manager', 'content_manager'],
     },
     title: { type: String, required: true },
     message: { type: String, required: true },
@@ -398,7 +411,7 @@ const NotificationSchema = new Schema({
 
 if (models.Notification) {
     const roleEnum = (models.Notification.schema.path('targetRole') as { enumValues?: string[] } | undefined)?.enumValues;
-    if (!roleEnum || !roleEnum.includes('chief_editor')) {
+    if (!roleEnum || !roleEnum.includes('media_manager')) {
         delete models.Notification;
     }
 }
@@ -440,6 +453,65 @@ const MagazineSettingsSchema = new Schema({
         default: 'കേരളത്തിലുടനീളമുള്ള 41-ലധികം സുഫ്ഫ ദർസ് സ്ഥാപനങ്ങളിലെ വിദ്യാർത്ഥികളുടെയും അധ്യാപകരുടെയും മലയാളം, അറബിക്, ഇംഗ്ലീഷ് രചനകൾ ഏകോപിപ്പിച്ച് പ്രസിദ്ധീകരിക്കുന്ന ഔദ്യോഗിക ഡിജിറ്റൽ മാഗസിൻ പ്ലാറ്റ്‌ഫോമാണ് SUHBA Digital Magazine.',
     },
     newsletterEnabled: { type: Boolean, default: true },
+    siteTitle: { type: String, default: 'SUHBA - Islamic Excellence & Education | Jamia Nooriyya Arabiyya' },
+    siteDescription: {
+        type: String,
+        default: 'SUHBA at Jamia Nooriyya Arabiyya Pattikkad - Official Digital Magazine and Suffa Dars Directory.',
+    },
+    seoKeywords: { type: [String], default: ['SUHBA', 'Suffa Dars', 'Digital Magazine', 'Jamia Nooriyya'] },
+    ogImage: { type: String, default: '/opengraph-image' },
+    footerText: { type: String, default: '© Copyright 2026 - SUHBA. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.' },
+    contactEmail: { type: String, default: 'Suhba313@gmail.com' },
+    socialLinks: {
+        type: [
+            {
+                platform: { type: String, required: true, lowercase: true, trim: true },
+                label: { type: String, required: true, trim: true },
+                url: { type: String, default: '', trim: true },
+                enabled: { type: Boolean, default: true },
+            },
+        ],
+        default: [
+            {
+                platform: 'instagram',
+                label: 'Instagram',
+                url: 'https://www.instagram.com/suhba_alathurpadidars?dmpr=MWkzOGxueG15ODVzbg==',
+                enabled: true,
+            },
+            {
+                platform: 'youtube',
+                label: 'YouTube',
+                url: 'https://youtube.com/@suhbstudentsunion?si=4UKjaTxwM2Rwd8vl',
+                enabled: true,
+            },
+            {
+                platform: 'facebook',
+                label: 'Facebook',
+                url: '',
+                enabled: true,
+            },
+        ],
+    },
+    navigationMenus: {
+        type: [
+            {
+                label: { type: String, required: true },
+                href: { type: String, required: true },
+                isActive: { type: Boolean, default: true },
+            },
+        ],
+        default: [],
+    },
+    homepageSections: {
+        showFeaturedIssue: { type: Boolean, default: true },
+        showFeaturedArticle: { type: Boolean, default: true },
+        showEditorsChoice: { type: Boolean, default: true },
+        showTrending: { type: Boolean, default: true },
+        showCategories: { type: Boolean, default: true },
+        showPreviousIssues: { type: Boolean, default: true },
+        showContributors: { type: Boolean, default: true },
+        showAnnouncements: { type: Boolean, default: true },
+    },
     editorialBoardMembers: {
         type: [
             {
@@ -455,7 +527,7 @@ const MagazineSettingsSchema = new Schema({
     updatedAt: { type: Date, default: Date.now },
 });
 
-const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema);
+const MagazineSettings = registerModel('MagazineSettings', MagazineSettingsSchema, 'contactEmail');
 
 const NewsletterSubscriberSchema = new Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },

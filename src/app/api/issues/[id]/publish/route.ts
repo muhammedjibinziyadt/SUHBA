@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Article, Issue, IssueRevision } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId } from '@/lib/validation';
-import { createNotification } from '@/lib/notifications';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    // Only Admin or Chief Editor has final publishing authorization
-    const session = await requireRole(['admin', 'chief_editor']);
+    // Only Super Admin or Chief Editor has final publishing authorization
+    const session = await requireCommitteePermission('publish');
     if (!session) {
         return NextResponse.json(
-            { success: false, error: 'Only Chief Editor or Admin has publishing authorization.' },
+            { success: false, error: 'Only Chief Editor or Super Admin has publishing authorization.' },
             { status: 403 }
         );
     }
@@ -33,8 +33,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const missing: string[] = [];
         if (!issue.title) missing.push('Issue title');
         if (!issue.coverImage) missing.push('Cover image');
-        if ((!Array.isArray(issue.articleIds) || issue.articleIds.length === 0) && (!Array.isArray(issue.pages) || issue.pages.length === 0)) {
-            missing.push('At least one approved article or structured page');
+        if (
+            (!Array.isArray(issue.articleIds) || issue.articleIds.length === 0) &&
+            (!Array.isArray(issue.pages) || issue.pages.length === 0)
+        ) {
+            missing.push('At least one article or structured page');
         }
 
         if (missing.length > 0) {
@@ -54,7 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
         if (Array.isArray(issue.articleIds) && issue.articleIds.length > 0) {
             await Article.updateMany(
-                { _id: { $in: issue.articleIds }, status: { $in: ['approved', 'scheduled', 'published'] } },
+                { _id: { $in: issue.articleIds } },
                 { $set: { issueId: issue._id, status: 'published', publishedAt: publishDate } }
             );
         }
@@ -70,22 +73,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             publishedAt: new Date(),
         });
 
-        await createNotification({
-            targetRole: 'student',
-            title: 'New Issue Published',
-            message: `Issue #${issue.issueNumber}: ${issue.title} is now live.`,
-            link: `/magazine/issues/${issue.slug}`,
-        });
-
         await recordAuditLog({
             session,
-            action: 'issue_published',
+            action: 'edition_published',
             targetType: 'Issue',
             targetId: String(issue._id),
             details: `${issue.title} (Rev ${nextRevision})`,
         });
 
         invalidateCachePrefixes(['mag:', 'pub:dars']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/issues');
+        revalidatePath('/magazine/current-issue');
+        revalidatePath(`/magazine/issues/${issue.slug}`);
         return NextResponse.json({ success: true, data: issue });
     } catch (error) {
         console.error('Publish issue error:', error);

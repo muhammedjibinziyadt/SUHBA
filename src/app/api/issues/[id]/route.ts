@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Article, Issue, IssueRevision } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { hasPermission, requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
-import { createNotification } from '@/lib/notifications';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
@@ -18,7 +18,7 @@ const ALLOWED_ISSUE_STATUSES = new Set([
 ]);
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'chief_editor', 'editor']);
+    const session = await requireCommitteePermission('issues');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -86,9 +86,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         }
 
         if (body?.status && ALLOWED_ISSUE_STATUSES.has(body.status)) {
-            if (body.status === 'published' && !['admin', 'chief_editor'].includes(session.role)) {
+            if (body.status === 'published' && !hasPermission(session, 'publish')) {
                 return NextResponse.json(
-                    { success: false, error: 'Only Chief Editor or Admin can publish an issue.' },
+                    { success: false, error: 'Only Chief Editor or Super Admin can publish an issue.' },
                     { status: 403 }
                 );
             }
@@ -107,10 +107,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
                 articleUpdate.status = 'published';
                 articleUpdate.publishedAt = existing.publishedAt || new Date();
             }
-            await Article.updateMany(
-                { _id: { $in: existing.articleIds }, status: { $in: ['approved', 'scheduled', 'published'] } },
-                articleUpdate
-            );
+            await Article.updateMany({ _id: { $in: existing.articleIds } }, articleUpdate);
         }
 
         if (existing.status === 'published') {
@@ -125,24 +122,19 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             });
         }
 
-        if (!wasPublished && existing.status === 'published') {
-            await createNotification({
-                targetRole: 'student',
-                title: 'Issue Published',
-                message: `Issue #${existing.issueNumber}: ${existing.title} is now published.`,
-                link: `/magazine/issues/${existing.slug}`,
-            });
-        }
-
         await recordAuditLog({
             session,
-            action: 'issue_updated',
+            action: existing.status === 'published' && !wasPublished ? 'edition_published' : 'issue_updated',
             targetType: 'Issue',
             targetId: id,
             details: `${existing.title} (${existing.status})`,
         });
 
         invalidateCachePrefixes(['mag:', 'pub:dars']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/issues');
+        revalidatePath('/magazine/current-issue');
+        revalidatePath(`/magazine/issues/${existing.slug}`);
         return NextResponse.json({ success: true, data: existing });
     } catch (error) {
         console.error('Update issue error:', error);
@@ -151,7 +143,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'chief_editor']);
+    const session = await requireCommitteePermission('publish');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -178,6 +170,8 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
         });
 
         invalidateCachePrefixes(['mag:', 'pub:dars']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/issues');
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to delete issue' }, { status: 500 });

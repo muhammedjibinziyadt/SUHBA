@@ -273,15 +273,9 @@ export default function MagazineArchiveClient({
                             <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 leading-[1.4]">
                                 രചനകളൊന്നും കണ്ടെത്തിയില്ല
                             </h3>
-                            <p className="text-sm text-slate-600 dark:text-slate-400 leading-[1.8] mb-6">
+                            <p className="text-sm text-slate-600 dark:text-slate-400 leading-[1.8]">
                                 തിരഞ്ഞെടുത്ത വിഭാഗത്തിലോ തിരയലിലോ പ്രസിദ്ധീകരിച്ച രചനകളൊന്നും നിലവിലില്ല.
                             </p>
-                            <Link
-                                href="/portal/login"
-                                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-full text-sm font-semibold transition-colors"
-                            >
-                                പോർട്ടലിൽ രചന സമർപ്പിക്കുക
-                            </Link>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">

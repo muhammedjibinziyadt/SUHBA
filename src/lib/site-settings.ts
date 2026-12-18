@@ -1,0 +1,78 @@
+export interface SocialLinkItem {
+    platform: string;
+    label: string;
+    url: string;
+    enabled: boolean;
+}
+
+export interface SiteSocialContact {
+    contactEmail: string;
+    socialLinks: SocialLinkItem[];
+}
+
+export const DEFAULT_CONTACT_EMAIL = 'Suhba313@gmail.com';
+
+export const DEFAULT_SOCIAL_LINKS: SocialLinkItem[] = [
+    {
+        platform: 'instagram',
+        label: 'Instagram',
+        url: 'https://www.instagram.com/suhba_alathurpadidars?dmpr=MWkzOGxueG15ODVzbg==',
+        enabled: true,
+    },
+    {
+        platform: 'youtube',
+        label: 'YouTube',
+        url: 'https://youtube.com/@suhbstudentsunion?si=4UKjaTxwM2Rwd8vl',
+        enabled: true,
+    },
+    {
+        platform: 'facebook',
+        label: 'Facebook',
+        url: '',
+        enabled: true,
+    },
+];
+
+export const DEFAULT_SITE_SOCIAL_CONTACT: SiteSocialContact = {
+    contactEmail: DEFAULT_CONTACT_EMAIL,
+    socialLinks: DEFAULT_SOCIAL_LINKS,
+};
+
+export function normalizeSiteSocialContact(raw?: {
+    contactEmail?: unknown;
+    socialLinks?: unknown;
+} | null): SiteSocialContact {
+    const email =
+        typeof raw?.contactEmail === 'string' && raw.contactEmail.trim()
+            ? raw.contactEmail.trim()
+            : DEFAULT_CONTACT_EMAIL;
+
+    if (!Array.isArray(raw?.socialLinks) || raw.socialLinks.length === 0) {
+        return {
+            contactEmail: email,
+            socialLinks: DEFAULT_SOCIAL_LINKS.map((item) => ({ ...item })),
+        };
+    }
+
+    const sanitized: SocialLinkItem[] = raw.socialLinks
+        .map((item) => {
+            const obj = item as Record<string, unknown>;
+            const platform = typeof obj?.platform === 'string' ? obj.platform.trim().toLowerCase() : '';
+            const label = typeof obj?.label === 'string' ? obj.label.trim() : '';
+            const url = typeof obj?.url === 'string' ? obj.url.trim() : '';
+            const enabled = obj?.enabled !== false;
+            if (!platform && !label) return null;
+            return {
+                platform: platform || label.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                label: label || platform,
+                url,
+                enabled,
+            };
+        })
+        .filter((item): item is SocialLinkItem => item !== null);
+
+    return {
+        contactEmail: email,
+        socialLinks: sanitized.length > 0 ? sanitized : DEFAULT_SOCIAL_LINKS.map((item) => ({ ...item })),
+    };
+}

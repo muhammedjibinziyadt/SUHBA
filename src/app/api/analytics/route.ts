@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { AnalyticsEvent, Article, Author, Dars, Issue, User } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId } from '@/lib/validation';
 
 export async function GET() {
-    const session = await requireRole(['admin', 'chief_editor', 'editor']);
+    const session = await requireCommitteePermission('analytics');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -16,13 +16,12 @@ export async function GET() {
         const [
             totalDars,
             activeDars,
-            totalCoordinators,
-            activeStudents,
+            activeCommitteeMembers,
             totalAuthors,
             totalArticles,
             publishedArticles,
             approvedArticles,
-            pendingReviewArticles,
+            draftArticles,
             totalIssues,
             publishedIssues,
             topArticles,
@@ -31,15 +30,12 @@ export async function GET() {
         ] = await Promise.all([
             Dars.countDocuments(),
             Dars.countDocuments({ isActive: true }),
-            User.countDocuments({ role: 'coordinator', status: 'active' }),
-            User.countDocuments({ role: 'student', status: 'active' }),
+            User.countDocuments({ status: 'active' }),
             Author.countDocuments({ isActive: true }),
             Article.countDocuments(),
             Article.countDocuments({ status: 'published' }),
             Article.countDocuments({ status: 'approved' }),
-            Article.countDocuments({
-                status: { $in: ['submitted', 'coordinator_approved', 'under_review', 'in_review', 'resubmitted'] },
-            }),
+            Article.countDocuments({ status: { $in: ['draft', 'submitted', 'under_review', 'in_review'] } }),
             Issue.countDocuments(),
             Issue.countDocuments({ status: 'published' }),
             Article.find({ status: 'published' })
@@ -61,13 +57,12 @@ export async function GET() {
             data: {
                 totalDars,
                 activeDars,
-                totalCoordinators,
-                activeStudents,
+                activeCommitteeMembers,
                 totalAuthors,
                 totalArticles,
                 publishedArticles,
                 approvedArticles,
-                pendingReviewArticles,
+                draftArticles,
                 totalIssues,
                 publishedIssues,
                 totalViews,

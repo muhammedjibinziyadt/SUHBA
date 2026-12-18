@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Category } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { ensureDefaultCategories } from '@/lib/default-categories';
-import { cleanString, slugify } from '@/lib/validation';
+import { cleanString, sanitizeUrl, slugify } from '@/lib/validation';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
         const showAll = searchParams.get('all') === 'true';
 
         if (showAll) {
-            const session = await requireRole(['admin', 'chief_editor', 'editor']);
+            const session = await requireCommitteePermission('categories');
             if (!session) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const session = await requireRole(['admin', 'chief_editor', 'editor']);
+    const session = await requireCommitteePermission('categories');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -46,16 +47,25 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Category name is required' }, { status: 400 });
         }
 
+        const thumbCheck = sanitizeUrl(body?.thumbnail, true);
+        if (!thumbCheck.valid) {
+            return NextResponse.json({ success: false, error: 'Invalid thumbnail URL' }, { status: 400 });
+        }
+
         await dbConnect();
+        const now = new Date();
         const created = await Category.create({
             name: name || nameMl,
             nameMl,
             nameAr,
             slug: slugify(name || nameMl, 'category'),
             description: cleanString(body?.description, 300),
+            thumbnail: thumbCheck.value,
+            icon: cleanString(body?.icon, 40),
             order: Number(body?.order) || 0,
             isActive: body?.isActive !== false,
-            createdAt: new Date(),
+            createdAt: now,
+            updatedAt: now,
         });
 
         await recordAuditLog({
@@ -67,6 +77,8 @@ export async function POST(req: Request) {
         });
 
         invalidateCachePrefixes(['mag:']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/categories');
         return NextResponse.json({ success: true, data: created }, { status: 201 });
     } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : 'Failed to create category';

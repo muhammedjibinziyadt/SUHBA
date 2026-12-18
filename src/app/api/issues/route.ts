@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Article, Issue } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { hasPermission, requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl, slugify } from '@/lib/validation';
-import { createNotification } from '@/lib/notifications';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
         const showAll = searchParams.get('all') === 'true';
 
         if (showAll) {
-            const session = await requireRole(['admin', 'chief_editor', 'editor']);
+            const session = await requireCommitteePermission('issues');
             if (!session) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const session = await requireRole(['admin', 'chief_editor', 'editor']);
+    const session = await requireCommitteePermission('issues');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
 
         const rawStatus = cleanString(body?.status, 40) || 'draft';
         let status = ALLOWED_ISSUE_STATUSES.has(rawStatus) ? rawStatus : 'draft';
-        if (status === 'published' && !['admin', 'chief_editor'].includes(session.role)) {
+        if (status === 'published' && !hasPermission(session, 'publish')) {
             status = 'ready_to_publish';
         }
 
@@ -106,18 +106,9 @@ export async function POST(req: Request) {
                 articleUpdate.publishedAt = new Date();
             }
             await Article.updateMany(
-                { _id: { $in: articleIds }, status: { $in: ['approved', 'scheduled', 'published'] } },
+                { _id: { $in: articleIds } },
                 articleUpdate
             );
-        }
-
-        if (status === 'published') {
-            await createNotification({
-                targetRole: 'student',
-                title: 'New Magazine Issue Published',
-                message: `Issue #${issueNumber}: ${title} is now live!`,
-                link: `/magazine/issues/${created.slug}`,
-            });
         }
 
         await recordAuditLog({
@@ -129,6 +120,8 @@ export async function POST(req: Request) {
         });
 
         invalidateCachePrefixes(['mag:', 'pub:dars']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/issues');
         return NextResponse.json({ success: true, data: created }, { status: 201 });
     } catch (error) {
         console.error('Error creating issue:', error);

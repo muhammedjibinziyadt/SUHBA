@@ -40,6 +40,8 @@ export interface PublicCategoryItem {
     nameAr: string;
     slug: string;
     description: string;
+    thumbnail?: string;
+    icon?: string;
     order: number;
     articleCount?: number;
 }
@@ -95,13 +97,17 @@ export interface PublicArticleItem {
     content: string;
     contentHtml: string;
     coverImage: string;
+    imageCaption?: string;
+    additionalImages?: string[];
     documentUrl: string;
     documentType: string;
     category: string;
     categorySlug: string;
     categoryId: string;
+    additionalCategories?: Array<{ name: string; slug: string }>;
     language: string;
     authorName: string;
+    authorPhoto?: string;
     authorProfileId: string;
     authorSlug: string;
     darsName: string;
@@ -114,7 +120,11 @@ export interface PublicArticleItem {
     issueNumber: number | null;
     issueVolume: number | null;
     references: string[];
+    quotations?: string[];
+    tags?: string[];
     isFeatured: boolean;
+    isEditorsChoice?: boolean;
+    isTrending?: boolean;
     readTimeMinutes: number;
     viewCount: number;
     publishedAt: string | null;
@@ -127,6 +137,19 @@ export interface PublicMagazineSettings {
     introduction: string;
     aboutContent: string;
     newsletterEnabled: boolean;
+    siteTitle?: string;
+    siteDescription?: string;
+    footerText?: string;
+    homepageSections?: {
+        showFeaturedIssue: boolean;
+        showFeaturedArticle: boolean;
+        showEditorsChoice: boolean;
+        showTrending: boolean;
+        showCategories: boolean;
+        showPreviousIssues: boolean;
+        showContributors: boolean;
+        showAnnouncements: boolean;
+    };
     editorialBoardMembers: Array<{
         name: string;
         role: string;
@@ -164,6 +187,13 @@ function serializeArticle(doc: Record<string, unknown>): PublicArticleItem {
             ? (doc.authorProfileId as Record<string, unknown>)
             : null;
 
+    const extraCats = Array.isArray(doc.additionalCategoryIds)
+        ? doc.additionalCategoryIds
+              .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+              .map((c) => ({ name: String(c.nameMl || c.name || ''), slug: String(c.slug || '') }))
+              .filter((c) => c.name)
+        : [];
+
     return {
         _id: String(doc._id),
         title: String(doc.title || ''),
@@ -173,13 +203,19 @@ function serializeArticle(doc: Record<string, unknown>): PublicArticleItem {
         content: String(doc.content || ''),
         contentHtml: String(doc.contentHtml || ''),
         coverImage: safeImageUrl(doc.coverImage),
+        imageCaption: String(doc.imageCaption || ''),
+        additionalImages: Array.isArray(doc.additionalImages)
+            ? doc.additionalImages.map(safeImageUrl).filter(Boolean)
+            : [],
         documentUrl: safeImageUrl(doc.documentUrl),
         documentType: String(doc.documentType || ''),
         category: catObj ? String(catObj.nameMl || catObj.name || doc.category || 'general') : String(doc.category || 'general'),
         categorySlug: catObj ? String(catObj.slug || '') : '',
         categoryId: catObj ? toIdString(catObj._id) : toIdString(doc.categoryId),
+        additionalCategories: extraCats,
         language: String(doc.language || 'ml'),
         authorName: authorObj ? String(authorObj.name || doc.authorName || '') : String(doc.authorName || ''),
+        authorPhoto: safeImageUrl(doc.authorPhoto) || (authorObj ? safeImageUrl(authorObj.photo) : ''),
         authorProfileId: authorObj ? toIdString(authorObj._id) : toIdString(doc.authorProfileId),
         authorSlug: authorObj ? String(authorObj.slug || '') : '',
         darsName: darsObj ? String(darsObj.name || '') : '',
@@ -192,7 +228,11 @@ function serializeArticle(doc: Record<string, unknown>): PublicArticleItem {
         issueNumber: issueObj && typeof issueObj.issueNumber === 'number' ? issueObj.issueNumber : null,
         issueVolume: issueObj && typeof issueObj.volume === 'number' ? issueObj.volume : null,
         references: Array.isArray(doc.references) ? doc.references.map(String) : [],
+        quotations: Array.isArray(doc.quotations) ? doc.quotations.map(String) : [],
+        tags: Array.isArray(doc.tags) ? doc.tags.map(String) : [],
         isFeatured: Boolean(doc.isFeatured),
+        isEditorsChoice: Boolean(doc.isEditorsChoice),
+        isTrending: Boolean(doc.isTrending),
         readTimeMinutes: Number(doc.readTimeMinutes || 1),
         viewCount: Number(doc.viewCount || 0),
         publishedAt: doc.publishedAt ? new Date(doc.publishedAt as string | Date).toISOString() : null,
@@ -235,6 +275,20 @@ export async function getMagazineSettings(): Promise<PublicMagazineSettings> {
             aboutContent:
                 'കേരളത്തിലുടനീളമുള്ള 41-ലധികം സുഫ്ഫ ദർസ് സ്ഥാപനങ്ങളിലെ വിദ്യാർത്ഥികളുടെയും അധ്യാപകരുടെയും മലയാളം, അറബിക്, ഇംഗ്ലീഷ് രചനകൾ ഏകോപിപ്പിച്ച് പ്രസിദ്ധീകരിക്കുന്ന ഔദ്യോഗിക ഡിജിറ്റൽ മാഗസിൻ പ്ലാറ്റ്‌ഫോമാണ് SUHBA Digital Magazine.',
             newsletterEnabled: true,
+            siteTitle: 'SUHBA - Islamic Excellence & Education | Jamia Nooriyya Arabiyya',
+            siteDescription:
+                'SUHBA at Jamia Nooriyya Arabiyya Pattikkad - Official Digital Magazine and Suffa Dars Directory.',
+            footerText: '© Copyright 2026 - SUHBA. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.',
+            homepageSections: {
+                showFeaturedIssue: true,
+                showFeaturedArticle: true,
+                showEditorsChoice: true,
+                showTrending: true,
+                showCategories: true,
+                showPreviousIssues: true,
+                showContributors: true,
+                showAnnouncements: true,
+            },
             editorialBoardMembers: [],
         };
         try {
@@ -248,6 +302,19 @@ export async function getMagazineSettings(): Promise<PublicMagazineSettings> {
                 introduction: String(doc.introduction || defaults.introduction),
                 aboutContent: String(doc.aboutContent || defaults.aboutContent),
                 newsletterEnabled: doc.newsletterEnabled !== false,
+                siteTitle: String(doc.siteTitle || defaults.siteTitle),
+                siteDescription: String(doc.siteDescription || defaults.siteDescription),
+                footerText: String(doc.footerText || defaults.footerText),
+                homepageSections: {
+                    showFeaturedIssue: doc.homepageSections?.showFeaturedIssue !== false,
+                    showFeaturedArticle: doc.homepageSections?.showFeaturedArticle !== false,
+                    showEditorsChoice: doc.homepageSections?.showEditorsChoice !== false,
+                    showTrending: doc.homepageSections?.showTrending !== false,
+                    showCategories: doc.homepageSections?.showCategories !== false,
+                    showPreviousIssues: doc.homepageSections?.showPreviousIssues !== false,
+                    showContributors: doc.homepageSections?.showContributors !== false,
+                    showAnnouncements: doc.homepageSections?.showAnnouncements !== false,
+                },
                 editorialBoardMembers: Array.isArray(doc.editorialBoardMembers)
                     ? doc.editorialBoardMembers.map((m: Record<string, unknown>) => ({
                           name: String(m.name || ''),
@@ -384,7 +451,7 @@ export async function getPublicCategories(): Promise<PublicCategoryItem[]> {
                 await ensureDefaultCategories();
                 const [cats, articles] = await Promise.all([
                     Category.find({ isActive: true }).sort({ order: 1, name: 1 }).lean(),
-                    Article.find({ status: 'published' }).select('category categoryId').lean(),
+                    Article.find({ status: 'published' }).select('category categoryId additionalCategoryIds').lean(),
                 ]);
 
                 return cats.map((c) => {
@@ -392,6 +459,8 @@ export async function getPublicCategories(): Promise<PublicCategoryItem[]> {
                     const count = articles.filter(
                         (a) =>
                             String(a.categoryId || '') === cId ||
+                            (Array.isArray(a.additionalCategoryIds) &&
+                                a.additionalCategoryIds.some((extra: unknown) => String(extra) === cId)) ||
                             String(a.category || '').toLowerCase() === String(c.slug || '').toLowerCase() ||
                             String(a.category || '').toLowerCase() === String(c.name || '').toLowerCase() ||
                             String(a.category || '') === String(c.nameMl || '')
@@ -403,6 +472,8 @@ export async function getPublicCategories(): Promise<PublicCategoryItem[]> {
                         nameAr: String(c.nameAr || ''),
                         slug: String(c.slug || ''),
                         description: String(c.description || ''),
+                        thumbnail: safeImageUrl(c.thumbnail),
+                        icon: String(c.icon || ''),
                         order: Number(c.order || 0),
                         articleCount: count,
                     };
@@ -430,6 +501,7 @@ export async function getCategoryBySlug(slug: string): Promise<{
                 status: 'published',
                 $or: [
                     { categoryId: cat._id },
+                    { additionalCategoryIds: cat._id },
                     { category: cat.slug },
                     { category: cat.name },
                     { category: cat.nameMl },
@@ -451,6 +523,8 @@ export async function getCategoryBySlug(slug: string): Promise<{
                     nameAr: String(cat.nameAr || ''),
                     slug: String(cat.slug || ''),
                     description: String(cat.description || ''),
+                    thumbnail: safeImageUrl(cat.thumbnail),
+                    icon: String(cat.icon || ''),
                     order: Number(cat.order || 0),
                     articleCount: rawArticles.length,
                 },

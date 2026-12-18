@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { CoreMember } from '@/lib/models';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
@@ -11,8 +11,8 @@ export async function DELETE(
     _req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await requireCommitteePermission('site_content');
+    if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -40,8 +40,8 @@ export async function PUT(
     req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await requireCommitteePermission('site_content');
+    if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

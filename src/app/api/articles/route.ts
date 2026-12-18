@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Article, ArticleVersion } from '@/lib/models';
-import { getSession } from '@/lib/auth';
+import { hasPermission, requireCommitteePermission } from '@/lib/auth';
 import {
     cleanString,
     estimateReadTimeMinutes,
@@ -9,7 +10,6 @@ import {
     sanitizeUrl,
     slugify,
 } from '@/lib/validation';
-import { createNotification } from '@/lib/notifications';
 import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
@@ -28,54 +28,53 @@ export async function GET(req: Request) {
         const authorProfileId = cleanString(searchParams.get('authorProfileId'), 60);
         const language = cleanString(searchParams.get('language'), 10);
         const featured = searchParams.get('featured') === 'true';
+        const editorsChoice = searchParams.get('editorsChoice') === 'true';
+        const trending = searchParams.get('trending') === 'true';
+        const tag = cleanString(searchParams.get('tag'), 50);
         const q = cleanString(searchParams.get('q'), 100);
 
         const query: Record<string, unknown> = {};
 
-        if (scope === 'mine') {
-            const session = await getSession();
-            if (!session) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-            if (isValidObjectId(session.sub)) {
-                query.authorId = session.sub;
-            }
-        } else if (scope === 'dars') {
-            const session = await getSession();
-            if (!session || !['admin', 'coordinator'].includes(session.role)) {
+        if (scope === 'editorial') {
+            const session = await requireCommitteePermission('articles');
+            if (!session) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
-            if (session.role === 'coordinator') {
-                if (!session.darsId) return NextResponse.json({ success: true, data: [] });
-                query.darsId = session.darsId;
-            }
-            query.status = { $ne: 'draft' };
-        } else if (scope === 'editorial') {
-            const session = await getSession();
-            if (!session || !['admin', 'chief_editor', 'editor'].includes(session.role)) {
-                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-            }
-            query.status = { $ne: 'draft' };
         } else {
+            // Public requests MUST only ever return published content
             query.status = 'published';
         }
 
         if (category && category !== 'all') query.category = category;
-        if (categoryId && isValidObjectId(categoryId)) query.categoryId = categoryId;
+        if (categoryId && isValidObjectId(categoryId)) {
+            query.$and = query.$and || [];
+            (query.$and as Record<string, unknown>[]).push({
+                $or: [{ categoryId }, { additionalCategoryIds: categoryId }],
+            });
+        }
         if (issueId && isValidObjectId(issueId)) query.issueId = issueId;
         if (darsId && isValidObjectId(darsId)) query.darsId = darsId;
         if (authorProfileId && isValidObjectId(authorProfileId)) query.authorProfileId = authorProfileId;
         if (['ml', 'ar', 'en'].includes(language)) query.language = language;
         if (featured) query.isFeatured = true;
+        if (editorsChoice) query.isEditorsChoice = true;
+        if (trending) query.isTrending = true;
+        if (tag) query.tags = tag;
 
         if (q) {
             const safeRegex = new RegExp(escapeRegex(q), 'i');
-            query.$or = [
-                { title: safeRegex },
-                { subtitle: safeRegex },
-                { excerpt: safeRegex },
-                { content: safeRegex },
-                { authorName: safeRegex },
-                { category: safeRegex },
-            ];
+            query.$and = query.$and || [];
+            (query.$and as Record<string, unknown>[]).push({
+                $or: [
+                    { title: safeRegex },
+                    { subtitle: safeRegex },
+                    { excerpt: safeRegex },
+                    { content: safeRegex },
+                    { authorName: safeRegex },
+                    { category: safeRegex },
+                    { tags: safeRegex },
+                ],
+            });
         }
 
         await dbConnect();
@@ -83,6 +82,7 @@ export async function GET(req: Request) {
             .populate('darsId', 'name place slug')
             .populate('issueId', 'title issueNumber volume slug')
             .populate('categoryId', 'name nameMl slug')
+            .populate('additionalCategoryIds', 'name nameMl slug')
             .populate('authorProfileId', 'name slug photo designation')
             .sort({ publishedAt: -1, updatedAt: -1, createdAt: -1 })
             .lean();
@@ -95,7 +95,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const session = await getSession();
+    const session = await requireCommitteePermission('articles');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -111,10 +111,10 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Invalid documentUrl' }, { status: 400 });
         }
 
-        const effectiveContent = rawContent || (documentUrlCheck.value ? 'Document submission attached.' : '');
+        const effectiveContent = rawContent || (documentUrlCheck.value ? 'Document attached.' : '');
         if (!title || !effectiveContent) {
             return NextResponse.json(
-                { success: false, error: 'Article title and content (or document upload) are required' },
+                { success: false, error: 'Article title and content are required' },
                 { status: 400 }
             );
         }
@@ -124,6 +124,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Invalid coverImage URL' }, { status: 400 });
         }
 
+        const authorPhotoCheck = sanitizeUrl(body?.authorPhoto, true);
+        if (!authorPhotoCheck.valid) {
+            return NextResponse.json({ success: false, error: 'Invalid authorPhoto URL' }, { status: 400 });
+        }
+
         const additionalImages = Array.isArray(body?.additionalImages)
             ? body.additionalImages
                   .map((u: unknown) => sanitizeUrl(u, true))
@@ -131,27 +136,45 @@ export async function POST(req: Request) {
                   .map((r: { value: string }) => r.value)
             : [];
 
+        const additionalCategoryIds = Array.isArray(body?.additionalCategoryIds)
+            ? body.additionalCategoryIds.filter((cid: unknown): cid is string => typeof cid === 'string' && isValidObjectId(cid))
+            : [];
+
         const references = Array.isArray(body?.references)
             ? body.references.map((r: unknown) => cleanString(r, 300)).filter(Boolean)
+            : [];
+
+        const quotations = Array.isArray(body?.quotations)
+            ? body.quotations.map((q: unknown) => cleanString(q, 500)).filter(Boolean)
+            : [];
+
+        const tags = Array.isArray(body?.tags)
+            ? body.tags.map((t: unknown) => cleanString(t, 50)).filter(Boolean)
             : [];
 
         const category = cleanString(body?.category, 80) || 'General';
         const categoryId = cleanString(body?.categoryId, 60);
         const authorProfileId = cleanString(body?.authorProfileId, 60);
         const language = ['ml', 'en', 'ar'].includes(body?.language) ? body.language : 'ml';
-        const isEditorial = ['admin', 'chief_editor', 'editor'].includes(session.role);
+        const canPublish = hasPermission(session, 'publish');
 
-        const requestedStatus = body?.status === 'submitted' ? 'submitted' : 'draft';
-        const status =
-            isEditorial && ['approved', 'scheduled', 'published', 'submitted', 'draft'].includes(body?.status)
-                ? body.status === 'published' && !['admin', 'chief_editor'].includes(session.role)
-                    ? 'approved'
-                    : body.status
-                : requestedStatus;
+        const allowedStatuses = new Set(['draft', 'approved', 'scheduled', 'published']);
+        let status = allowedStatuses.has(body?.status) ? body.status : 'draft';
+        if (status === 'published' && !canPublish) {
+            status = 'approved';
+        }
 
-        const darsId =
-            session.darsId ||
-            (isValidObjectId(cleanString(body?.darsId, 60)) ? cleanString(body?.darsId, 60) : undefined);
+        const rawDarsId = cleanString(body?.darsId, 60);
+        const darsId = rawDarsId && isValidObjectId(rawDarsId) ? rawDarsId : undefined;
+        const issueIdRaw = cleanString(body?.issueId, 60);
+
+        const now = new Date();
+        const publishedAt =
+            status === 'published'
+                ? body?.publishedAt
+                    ? new Date(body.publishedAt)
+                    : now
+                : undefined;
 
         await dbConnect();
         const created = await Article.create({
@@ -162,29 +185,36 @@ export async function POST(req: Request) {
             content: effectiveContent,
             contentHtml,
             coverImage: coverCheck.value,
+            imageCaption: cleanString(body?.imageCaption, 300),
             additionalImages,
             documentUrl: documentUrlCheck.value,
             documentType: ['docx', 'pdf'].includes(body?.documentType) ? body.documentType : '',
             category,
             categoryId: categoryId && isValidObjectId(categoryId) ? categoryId : undefined,
+            additionalCategoryIds,
             language,
             authorId: isValidObjectId(session.sub) ? session.sub : undefined,
             authorProfileId: authorProfileId && isValidObjectId(authorProfileId) ? authorProfileId : undefined,
             authorName: cleanString(body?.authorName, 120) || session.name,
+            authorPhoto: authorPhotoCheck.value,
             darsId,
-            issueId: isValidObjectId(cleanString(body?.issueId, 60)) ? cleanString(body?.issueId, 60) : undefined,
+            issueId: issueIdRaw && isValidObjectId(issueIdRaw) ? issueIdRaw : undefined,
             references,
-            originalityDeclared: Boolean(body?.originalityDeclared),
-            isFeatured: isEditorial ? Boolean(body?.isFeatured) : false,
+            quotations,
+            tags,
+            originalityDeclared: true,
+            isFeatured: Boolean(body?.isFeatured),
+            isEditorsChoice: Boolean(body?.isEditorsChoice),
+            isTrending: Boolean(body?.isTrending),
             seoTitle: cleanString(body?.seoTitle, 160),
             metaDescription: cleanString(body?.metaDescription, 320),
             currentVersion: 1,
             status,
             readTimeMinutes: estimateReadTimeMinutes(effectiveContent),
             scheduledAt: body?.scheduledAt ? new Date(body.scheduledAt) : undefined,
-            publishedAt: status === 'published' ? new Date() : undefined,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            publishedAt,
+            createdAt: now,
+            updatedAt: now,
         });
 
         await ArticleVersion.create({
@@ -198,24 +228,9 @@ export async function POST(req: Request) {
             documentUrl: created.documentUrl,
             editedById: session.sub,
             editedByName: session.name,
-            note: `Initial ${status} created`,
-            createdAt: new Date(),
+            note: `Committee created (${status})`,
+            createdAt: now,
         });
-
-        if (status === 'submitted') {
-            await createNotification({
-                targetRole: 'coordinator',
-                title: 'New Article Submission',
-                message: `${created.authorName} submitted "${title}" for review.`,
-                link: '/magazine/coordinator/submissions',
-            });
-            await createNotification({
-                targetRole: 'editor',
-                title: 'New Article Submission',
-                message: `${created.authorName} submitted "${title}".`,
-                link: '/magazine/editor/submissions',
-            });
-        }
 
         await recordAuditLog({
             session,
@@ -226,6 +241,8 @@ export async function POST(req: Request) {
         });
 
         invalidateCachePrefixes(['mag:', 'pub:dars']);
+        revalidatePath('/magazine');
+        revalidatePath('/magazine/articles');
         return NextResponse.json({ success: true, data: created }, { status: 201 });
     } catch (error) {
         console.error('Error creating article:', error);

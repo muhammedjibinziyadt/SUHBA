@@ -14,6 +14,7 @@ import { SITE_URL } from "@/lib/site-config";
 import { Suspense } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AnnouncementProvider } from "@/lib/providers/announcement-provider";
+import { SiteSettingsProvider } from "@/lib/providers/site-settings-provider";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -186,11 +187,13 @@ export default function RootLayout({
           </Suspense>
           <TooltipProvider delayDuration={0}>
             <AnnouncementProvider>
-              <ClientNeonCursor />
-              <AnnouncementBar />
-              <Header />
-              {children}
-              <Footer />
+              <SiteSettingsProvider>
+                <ClientNeonCursor />
+                <AnnouncementBar />
+                <Header />
+                {children}
+                <Footer />
+              </SiteSettingsProvider>
             </AnnouncementProvider>
           </TooltipProvider>
         </ThemeProvider>

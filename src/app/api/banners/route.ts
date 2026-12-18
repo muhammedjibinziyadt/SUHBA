@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
+import { getSession, hasPermission, requireCommitteePermission } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { cleanString, sanitizeUrl } from '@/lib/validation';
@@ -11,8 +11,8 @@ export async function GET(req: Request) {
         const showAll = searchParams.get('all') === 'true';
 
         if (showAll) {
-            const isAuthenticated = await verifyAuth();
-            if (!isAuthenticated) {
+            const session = await getSession();
+            if (!session || (!hasPermission(session, 'site_content') && !hasPermission(session, 'media'))) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
             await dbConnect();
@@ -40,8 +40,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const isAuthenticated = await verifyAuth();
-    if (!isAuthenticated) {
+    const session = await requireCommitteePermission('site_content');
+    const mediaSession = session || (await requireCommitteePermission('media'));
+    if (!mediaSession) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

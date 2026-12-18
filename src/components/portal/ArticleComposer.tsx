@@ -3,33 +3,36 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+    CheckCircle,
     Edit3,
+    Eye,
     FileText,
     FileUp,
     History,
+    ImagePlus,
     Loader2,
     Plus,
-    Send,
+    Rocket,
     Trash2,
     Upload,
+    X,
 } from 'lucide-react';
 import { uploadMediaFile } from '@/lib/upload-client';
 import RichTextEditor from './RichTextEditor';
 
-interface ReviewNote {
-    reviewerName: string;
-    role: string;
-    note: string;
-    isInternal?: boolean;
-    decision?: string;
-    createdAt: string;
-}
-
-interface CategoryOption {
+interface OptionItem {
     _id: string;
     name: string;
     nameMl?: string;
-    slug: string;
+    photo?: string;
+    serialNumber?: number;
+}
+
+interface IssueOption {
+    _id: string;
+    title: string;
+    issueNumber: number;
+    volume: number;
 }
 
 interface ArticleVersionItem {
@@ -50,49 +53,59 @@ interface ArticleItem {
     content: string;
     contentHtml?: string;
     coverImage?: string;
+    imageCaption?: string;
+    additionalImages?: string[];
     documentUrl?: string;
     documentType?: string;
     category: string;
     categoryId?: { _id: string } | string;
+    additionalCategoryIds?: Array<{ _id: string } | string>;
     language: string;
     authorName: string;
+    authorPhoto?: string;
+    authorProfileId?: { _id: string } | string;
+    darsId?: { _id: string; name?: string } | string;
+    issueId?: { _id: string; title?: string } | string;
     references?: string[];
-    originalityDeclared?: boolean;
+    quotations?: string[];
+    tags?: string[];
+    seoTitle?: string;
+    metaDescription?: string;
+    isFeatured?: boolean;
+    isEditorsChoice?: boolean;
+    isTrending?: boolean;
     currentVersion?: number;
     status: string;
     readTimeMinutes: number;
-    reviewNotes?: ReviewNote[];
+    publishedAt?: string;
     createdAt: string;
 }
 
 const STATUS_BADGES: Record<string, string> = {
     draft: 'bg-slate-800 text-slate-300 border-slate-700',
-    submitted: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-    resubmitted: 'bg-blue-500/10 text-blue-300 border-blue-500/30',
-    coordinator_approved: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
-    under_review: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30',
-    in_review: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30',
-    revision_requested: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-    revision_required: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
     approved: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
     scheduled: 'bg-purple-500/10 text-purple-300 border-purple-500/30',
     published: 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40',
-    rejected: 'bg-red-500/10 text-red-400 border-red-500/30',
+    archived: 'bg-slate-800 text-slate-400 border-slate-700',
 };
 
-export default function ArticleComposer({
-    scope = 'mine',
-}: {
-    scope?: 'mine' | 'dars' | 'editorial';
-}) {
+export default function ArticleComposer({ canPublish = true }: { canPublish?: boolean }) {
     const [articles, setArticles] = useState<ArticleItem[]>([]);
-    const [categories, setCategories] = useState<CategoryOption[]>([]);
+    const [categories, setCategories] = useState<OptionItem[]>([]);
+    const [authors, setAuthors] = useState<OptionItem[]>([]);
+    const [darsList, setDarsList] = useState<OptionItem[]>([]);
+    const [issues, setIssues] = useState<IssueOption[]>([]);
+
     const [loading, setLoading] = useState(true);
     const [uploadingCover, setUploadingCover] = useState(false);
+    const [uploadingAuthorPhoto, setUploadingAuthorPhoto] = useState(false);
+    const [uploadingGallery, setUploadingGallery] = useState(false);
     const [uploadingDoc, setUploadingDoc] = useState(false);
     const [saving, setSaving] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editorKey, setEditorKey] = useState(0);
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [previewOpen, setPreviewOpen] = useState(false);
     const [versionsForId, setVersionsForId] = useState<string | null>(null);
     const [versions, setVersions] = useState<ArticleVersionItem[]>([]);
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -100,39 +113,56 @@ export default function ArticleComposer({
     const [form, setForm] = useState({
         title: '',
         subtitle: '',
+        category: 'General',
+        categoryId: '',
+        additionalCategoryIds: [] as string[],
         authorName: '',
-        excerpt: '',
-        content: '',
-        contentHtml: '',
+        authorProfileId: '',
+        authorPhoto: '',
+        darsId: '',
+        issueId: '',
+        language: 'ml',
         coverImage: '',
+        imageCaption: '',
+        additionalImages: [] as string[],
         documentUrl: '',
         documentType: '' as '' | 'docx' | 'pdf',
-        category: 'Religious Knowledge',
-        categoryId: '',
-        language: 'ml',
+        content: '',
+        contentHtml: '',
+        excerpt: '',
+        quotationsText: '',
+        tagsText: '',
         referencesText: '',
-        originalityDeclared: false,
+        seoTitle: '',
+        metaDescription: '',
+        publishedAt: '',
+        status: 'draft',
+        isFeatured: false,
+        isEditorsChoice: false,
+        isTrending: false,
     });
 
     const loadAll = async () => {
         try {
-            const [artRes, catRes] = await Promise.all([
-                fetch(`/api/articles?scope=${scope}`),
-                fetch('/api/categories'),
+            const [artRes, catRes, auRes, dRes, issRes] = await Promise.all([
+                fetch('/api/articles?scope=editorial'),
+                fetch('/api/categories?all=true'),
+                fetch('/api/authors?all=true'),
+                fetch('/api/dars?all=true'),
+                fetch('/api/issues?all=true'),
             ]);
-            const artJson = await artRes.json();
-            const catJson = await catRes.json();
+            const [artJson, catJson, auJson, dJson, issJson] = await Promise.all([
+                artRes.json(),
+                catRes.json(),
+                auRes.json(),
+                dRes.json(),
+                issRes.json(),
+            ]);
             if (artJson.success && Array.isArray(artJson.data)) setArticles(artJson.data);
-            if (catJson.success && Array.isArray(catJson.data)) {
-                setCategories(catJson.data);
-                if (!form.categoryId && catJson.data[0]) {
-                    setForm((prev) => ({
-                        ...prev,
-                        categoryId: catJson.data[0]._id,
-                        category: catJson.data[0].nameMl || catJson.data[0].name,
-                    }));
-                }
-            }
+            if (catJson.success && Array.isArray(catJson.data)) setCategories(catJson.data);
+            if (auJson.success && Array.isArray(auJson.data)) setAuthors(auJson.data);
+            if (dJson.success && Array.isArray(dJson.data)) setDarsList(dJson.data);
+            if (issJson.success && Array.isArray(issJson.data)) setIssues(issJson.data);
         } catch (err) {
             console.error(err);
         } finally {
@@ -141,8 +171,46 @@ export default function ArticleComposer({
     };
 
     useEffect(() => {
-        loadAll();
-    }, [scope]);
+        let active = true;
+        Promise.all([
+            fetch('/api/articles?scope=editorial'),
+            fetch('/api/categories?all=true'),
+            fetch('/api/authors?all=true'),
+            fetch('/api/dars?all=true'),
+            fetch('/api/issues?all=true'),
+        ])
+            .then(async ([artRes, catRes, auRes, dRes, issRes]) => {
+                const [artJson, catJson, auJson, dJson, issJson] = await Promise.all([
+                    artRes.json(),
+                    catRes.json(),
+                    auRes.json(),
+                    dRes.json(),
+                    issRes.json(),
+                ]);
+                if (!active) return;
+                if (artJson.success && Array.isArray(artJson.data)) setArticles(artJson.data);
+                if (catJson.success && Array.isArray(catJson.data)) {
+                    setCategories(catJson.data);
+                    if (catJson.data[0]) {
+                        setForm((prev) => ({
+                            ...prev,
+                            categoryId: prev.categoryId || catJson.data[0]._id,
+                            category: prev.categoryId ? prev.category : catJson.data[0].nameMl || catJson.data[0].name,
+                        }));
+                    }
+                }
+                if (auJson.success && Array.isArray(auJson.data)) setAuthors(auJson.data);
+                if (dJson.success && Array.isArray(dJson.data)) setDarsList(dJson.data);
+                if (issJson.success && Array.isArray(issJson.data)) setIssues(issJson.data);
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const resetForm = () => {
         setEditingId(null);
@@ -150,18 +218,33 @@ export default function ArticleComposer({
         setForm({
             title: '',
             subtitle: '',
-            authorName: '',
-            excerpt: '',
-            content: '',
-            contentHtml: '',
-            coverImage: '',
-            documentUrl: '',
-            documentType: '',
             category: categories[0]?.nameMl || categories[0]?.name || 'General',
             categoryId: categories[0]?._id || '',
+            additionalCategoryIds: [],
+            authorName: '',
+            authorProfileId: '',
+            authorPhoto: '',
+            darsId: '',
+            issueId: '',
             language: 'ml',
+            coverImage: '',
+            imageCaption: '',
+            additionalImages: [],
+            documentUrl: '',
+            documentType: '',
+            content: '',
+            contentHtml: '',
+            excerpt: '',
+            quotationsText: '',
+            tagsText: '',
             referencesText: '',
-            originalityDeclared: false,
+            seoTitle: '',
+            metaDescription: '',
+            publishedAt: '',
+            status: 'draft',
+            isFeatured: false,
+            isEditorsChoice: false,
+            isTrending: false,
         });
     };
 
@@ -169,7 +252,6 @@ export default function ArticleComposer({
         const file = e.target.files?.[0];
         if (!file) return;
         setUploadingCover(true);
-        setMessage(null);
         try {
             const url = await uploadMediaFile(file, { category: 'article' });
             setForm((prev) => ({ ...prev, coverImage: url }));
@@ -180,11 +262,38 @@ export default function ArticleComposer({
         }
     };
 
+    const handleAuthorPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingAuthorPhoto(true);
+        try {
+            const url = await uploadMediaFile(file, { category: 'author' });
+            setForm((prev) => ({ ...prev, authorPhoto: url }));
+        } catch (err) {
+            setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Photo upload failed' });
+        } finally {
+            setUploadingAuthorPhoto(false);
+        }
+    };
+
+    const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingGallery(true);
+        try {
+            const url = await uploadMediaFile(file, { category: 'article' });
+            setForm((prev) => ({ ...prev, additionalImages: [...prev.additionalImages, url] }));
+        } catch (err) {
+            setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Gallery upload failed' });
+        } finally {
+            setUploadingGallery(false);
+        }
+    };
+
     const handleDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
         setUploadingDoc(true);
-        setMessage(null);
         try {
             const url = await uploadMediaFile(file, { category: 'document', allowDocument: true });
             const docType = file.type === 'application/pdf' ? 'pdf' : 'docx';
@@ -196,23 +305,26 @@ export default function ArticleComposer({
         }
     };
 
-    const submitArticle = async (targetStatus: 'draft' | 'submitted') => {
+    const toggleAdditionalCategory = (catId: string) => {
+        setForm((prev) => ({
+            ...prev,
+            additionalCategoryIds: prev.additionalCategoryIds.includes(catId)
+                ? prev.additionalCategoryIds.filter((c) => c !== catId)
+                : [...prev.additionalCategoryIds, catId],
+        }));
+    };
+
+    const saveArticle = async (overrideStatus?: string) => {
         if (!form.title.trim()) {
-            setMessage({ type: 'error', text: 'Title is required.' });
+            setMessage({ type: 'error', text: 'Article title is required.' });
             return;
         }
         if (!form.content.trim() && !form.documentUrl.trim()) {
-            setMessage({ type: 'error', text: 'Enter article content or upload a DOCX/PDF file.' });
-            return;
-        }
-        if (targetStatus === 'submitted' && !form.originalityDeclared) {
-            setMessage({
-                type: 'error',
-                text: 'Please confirm the originality declaration before submitting.',
-            });
+            setMessage({ type: 'error', text: 'Enter article content or attach a PDF/DOCX file.' });
             return;
         }
 
+        const targetStatus = overrideStatus || form.status;
         setSaving(true);
         setMessage(null);
         try {
@@ -221,21 +333,32 @@ export default function ArticleComposer({
             const payload = {
                 title: form.title,
                 subtitle: form.subtitle,
-                authorName: form.authorName || undefined,
-                excerpt: form.excerpt,
-                content: form.content || `Document uploaded (${form.documentType.toUpperCase()})`,
-                contentHtml: form.contentHtml,
-                coverImage: form.coverImage,
-                documentUrl: form.documentUrl,
-                documentType: form.documentType,
                 category: form.category,
                 categoryId: form.categoryId || undefined,
+                additionalCategoryIds: form.additionalCategoryIds,
+                authorName: form.authorName || undefined,
+                authorProfileId: form.authorProfileId || undefined,
+                authorPhoto: form.authorPhoto,
+                darsId: form.darsId || undefined,
+                issueId: form.issueId || undefined,
                 language: form.language,
-                references: form.referencesText
-                    .split('\n')
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                originalityDeclared: form.originalityDeclared,
+                coverImage: form.coverImage,
+                imageCaption: form.imageCaption,
+                additionalImages: form.additionalImages,
+                documentUrl: form.documentUrl,
+                documentType: form.documentType,
+                content: form.content || `Document uploaded (${form.documentType.toUpperCase()})`,
+                contentHtml: form.contentHtml,
+                excerpt: form.excerpt,
+                quotations: form.quotationsText.split('\n').map((s) => s.trim()).filter(Boolean),
+                tags: form.tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+                references: form.referencesText.split('\n').map((s) => s.trim()).filter(Boolean),
+                seoTitle: form.seoTitle,
+                metaDescription: form.metaDescription,
+                publishedAt: form.publishedAt || undefined,
+                isFeatured: form.isFeatured,
+                isEditorsChoice: form.isEditorsChoice,
+                isTrending: form.isTrending,
                 status: targetStatus,
             };
 
@@ -250,7 +373,7 @@ export default function ArticleComposer({
             }
             setMessage({
                 type: 'success',
-                text: targetStatus === 'submitted' ? 'Article submitted for review!' : 'Draft saved.',
+                text: `Article saved (${json.data?.status || targetStatus}).`,
             });
             resetForm();
             await loadAll();
@@ -261,28 +384,74 @@ export default function ArticleComposer({
         }
     };
 
+    const quickSetStatus = async (id: string, status: string) => {
+        try {
+            const res = await fetch(`/api/articles/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
+            await loadAll();
+        } catch (err) {
+            alert(err instanceof Error ? err.message : 'Status update failed');
+        }
+    };
+
     const startEdit = (article: ArticleItem) => {
         const catId =
             article.categoryId && typeof article.categoryId === 'object'
                 ? article.categoryId._id
                 : article.categoryId || '';
+        const extraCatIds = Array.isArray(article.additionalCategoryIds)
+            ? article.additionalCategoryIds.map((c) => (typeof c === 'object' ? c._id : c))
+            : [];
+        const authorProfId =
+            article.authorProfileId && typeof article.authorProfileId === 'object'
+                ? article.authorProfileId._id
+                : article.authorProfileId || '';
+        const darsIdVal =
+            article.darsId && typeof article.darsId === 'object'
+                ? article.darsId._id
+                : article.darsId || '';
+        const issueIdVal =
+            article.issueId && typeof article.issueId === 'object'
+                ? article.issueId._id
+                : article.issueId || '';
+
         setEditingId(article._id);
         setEditorKey((k) => k + 1);
         setForm({
             title: article.title,
             subtitle: article.subtitle || '',
-            authorName: article.authorName || '',
-            excerpt: article.excerpt || '',
-            content: article.content || '',
-            contentHtml: article.contentHtml || '',
-            coverImage: article.coverImage || '',
-            documentUrl: article.documentUrl || '',
-            documentType: (article.documentType as '' | 'docx' | 'pdf') || '',
             category: article.category || 'General',
             categoryId: String(catId),
+            additionalCategoryIds: extraCatIds,
+            authorName: article.authorName || '',
+            authorProfileId: String(authorProfId),
+            authorPhoto: article.authorPhoto || '',
+            darsId: String(darsIdVal),
+            issueId: String(issueIdVal),
             language: article.language || 'ml',
+            coverImage: article.coverImage || '',
+            imageCaption: article.imageCaption || '',
+            additionalImages: Array.isArray(article.additionalImages) ? article.additionalImages : [],
+            documentUrl: article.documentUrl || '',
+            documentType: (article.documentType as '' | 'docx' | 'pdf') || '',
+            content: article.content || '',
+            contentHtml: article.contentHtml || '',
+            excerpt: article.excerpt || '',
+            quotationsText: (article.quotations || []).join('\n'),
+            tagsText: (article.tags || []).join(', '),
             referencesText: (article.references || []).join('\n'),
-            originalityDeclared: Boolean(article.originalityDeclared),
+            seoTitle: article.seoTitle || '',
+            metaDescription: article.metaDescription || '',
+            publishedAt: article.publishedAt ? article.publishedAt.slice(0, 10) : '',
+            status: article.status || 'draft',
+            isFeatured: Boolean(article.isFeatured),
+            isEditorsChoice: Boolean(article.isEditorsChoice),
+            isTrending: Boolean(article.isTrending),
         });
         setMessage(null);
     };
@@ -303,36 +472,54 @@ export default function ArticleComposer({
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Delete this article draft?')) return;
+        if (!confirm('Safely delete this article and its version history?')) return;
         try {
             const res = await fetch(`/api/articles/${id}`, { method: 'DELETE' });
             const json = await res.json();
             if (!res.ok || !json.success) throw new Error(json.error || 'Delete failed');
+            if (editingId === id) resetForm();
             await loadAll();
         } catch (err) {
             alert(err instanceof Error ? err.message : 'Delete failed');
         }
     };
 
+    const visibleArticles =
+        statusFilter === 'all' ? articles : articles.filter((a) => a.status === statusFilter);
+
     return (
         <div className="grid lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-6">
-                <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
-                    <div className="flex items-center justify-between mb-6">
+            <div className="lg:col-span-7">
+                <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 space-y-4">
+                    <div className="flex items-center justify-between">
                         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
                             <Plus className="w-5 h-5 text-emerald-500" />
-                            <span>{editingId ? 'Edit / Revise Submission' : 'New Article Submission'}</span>
+                            <span>{editingId ? 'Edit Article' : 'Create Committee Article'}</span>
                         </h2>
-                        {editingId && (
-                            <button type="button" onClick={resetForm} className="text-xs text-slate-400 hover:text-white">
-                                Cancel Edit
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setPreviewOpen(true)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white cursor-pointer"
+                            >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Preview</span>
                             </button>
-                        )}
+                            {editingId && (
+                                <button
+                                    type="button"
+                                    onClick={resetForm}
+                                    className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                                >
+                                    Cancel Edit
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     {message && (
                         <div
-                            className={`mb-4 px-4 py-3 rounded-lg text-xs border ${
+                            className={`px-4 py-3 rounded-lg text-xs border ${
                                 message.type === 'success'
                                     ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                                     : 'bg-red-500/10 border-red-500/30 text-red-300'
@@ -342,317 +529,641 @@ export default function ArticleComposer({
                         </div>
                     )}
 
-                    <div className="space-y-4">
-                        <div className="grid sm:grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">Article Title</label>
-                                <input
-                                    type="text"
-                                    value={form.title}
-                                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                                    placeholder="Heading..."
-                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2.5 text-white text-sm"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">Author Name</label>
-                                <input
-                                    type="text"
-                                    value={form.authorName}
-                                    onChange={(e) => setForm({ ...form, authorName: e.target.value })}
-                                    placeholder="Student / Author name"
-                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2.5 text-white text-sm"
-                                />
-                            </div>
-                        </div>
-
+                    <div className="grid sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-medium text-slate-500 mb-1">Subtitle (Optional)</label>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Article Title *</label>
+                            <input
+                                type="text"
+                                value={form.title}
+                                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                                placeholder="Article heading..."
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-white text-sm"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Subtitle</label>
                             <input
                                 type="text"
                                 value={form.subtitle}
                                 onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+                                placeholder="Optional subtitle"
                                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-white text-sm"
                             />
                         </div>
+                    </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">Category</label>
-                                <select
-                                    value={form.categoryId}
-                                    onChange={(e) => {
-                                        const selected = categories.find((c) => c._id === e.target.value);
-                                        setForm({
-                                            ...form,
-                                            categoryId: e.target.value,
-                                            category: selected ? selected.nameMl || selected.name : form.category,
-                                        });
-                                    }}
-                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-white text-sm"
-                                >
-                                    {categories.map((c) => (
-                                        <option key={c._id} value={c._id}>
-                                            {c.nameMl || c.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">Language</label>
-                                <select
-                                    value={form.language}
-                                    onChange={(e) => setForm({ ...form, language: e.target.value })}
-                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-white text-sm"
-                                >
-                                    <option value="ml">Malayalam (മലയാളം)</option>
-                                    <option value="ar">Arabic (العربية)</option>
-                                    <option value="en">English</option>
-                                </select>
+                    <div className="grid sm:grid-cols-3 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Main Category</label>
+                            <select
+                                value={form.categoryId}
+                                onChange={(e) => {
+                                    const selected = categories.find((c) => c._id === e.target.value);
+                                    setForm({
+                                        ...form,
+                                        categoryId: e.target.value,
+                                        category: selected ? selected.nameMl || selected.name : form.category,
+                                    });
+                                }}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            >
+                                <option value="">Select Category</option>
+                                {categories.map((c) => (
+                                    <option key={c._id} value={c._id}>
+                                        {c.nameMl || c.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Language</label>
+                            <select
+                                value={form.language}
+                                onChange={(e) => setForm({ ...form, language: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            >
+                                <option value="ml">Malayalam (മലയാളം)</option>
+                                <option value="ar">Arabic (العربية)</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Monthly Edition</label>
+                            <select
+                                value={form.issueId}
+                                onChange={(e) => setForm({ ...form, issueId: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            >
+                                <option value="">Unassigned</option>
+                                {issues.map((iss) => (
+                                    <option key={iss._id} value={iss._id}>
+                                        Vol.{iss.volume} #{iss.issueNumber} — {iss.title}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    {categories.length > 0 && (
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                                Additional Categories (Optional)
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                                {categories
+                                    .filter((c) => c._id !== form.categoryId)
+                                    .map((c) => {
+                                        const active = form.additionalCategoryIds.includes(c._id);
+                                        return (
+                                            <button
+                                                key={c._id}
+                                                type="button"
+                                                onClick={() => toggleAdditionalCategory(c._id)}
+                                                className={`px-2.5 py-1 rounded-full text-[11px] border transition-colors cursor-pointer ${
+                                                    active
+                                                        ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40'
+                                                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                                                }`}
+                                            >
+                                                {c.nameMl || c.name}
+                                            </button>
+                                        );
+                                    })}
                             </div>
                         </div>
+                    )}
 
+                    <div className="grid sm:grid-cols-3 gap-3">
                         <div>
-                            <label className="block text-xs font-medium text-slate-500 mb-1">
-                                Rich Text Editor (TipTap)
-                            </label>
-                            <RichTextEditor
-                                key={`${editingId || 'new'}-${editorKey}`}
-                                initialHtml={form.contentHtml}
-                                initialText={form.content}
-                                rtl={form.language === 'ar'}
-                                onToggleRtl={() =>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Author Profile</label>
+                            <select
+                                value={form.authorProfileId}
+                                onChange={(e) => {
+                                    const au = authors.find((a) => a._id === e.target.value);
                                     setForm((prev) => ({
                                         ...prev,
-                                        language: prev.language === 'ar' ? 'ml' : 'ar',
-                                    }))
-                                }
-                                onChange={({ html, text }) =>
-                                    setForm((prev) => ({ ...prev, contentHtml: html, content: text }))
-                                }
+                                        authorProfileId: e.target.value,
+                                        authorName: au ? au.name : prev.authorName,
+                                        authorPhoto: au?.photo || prev.authorPhoto,
+                                    }));
+                                }}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            >
+                                <option value="">Custom Author</option>
+                                {authors.map((a) => (
+                                    <option key={a._id} value={a._id}>
+                                        {a.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Author Name</label>
+                            <input
+                                type="text"
+                                value={form.authorName}
+                                onChange={(e) => setForm({ ...form, authorName: e.target.value })}
+                                placeholder="Author full name"
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
                             />
                         </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Associated Dars</label>
+                            <select
+                                value={form.darsId}
+                                onChange={(e) => setForm({ ...form, darsId: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            >
+                                <option value="">None / General</option>
+                                {darsList.map((d) => (
+                                    <option key={d._id} value={d._id}>
+                                        {d.serialNumber ? `#${d.serialNumber} ` : ''}
+                                        {d.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
 
-                        <div className="grid sm:grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">Cover Image</label>
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="url"
-                                        value={form.coverImage}
-                                        onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
-                                        placeholder="https://..."
-                                        className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
-                                    />
-                                    <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0">
-                                        {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                                        <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">
-                                    DOCX / PDF Upload (Method 2)
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Author Photo</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="url"
+                                    value={form.authorPhoto}
+                                    onChange={(e) => setForm({ ...form, authorPhoto: e.target.value })}
+                                    placeholder="https://..."
+                                    className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                                />
+                                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0">
+                                    {uploadingAuthorPhoto ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                        <Upload className="w-3.5 h-3.5" />
+                                    )}
+                                    <input type="file" accept="image/*" onChange={handleAuthorPhotoUpload} className="hidden" />
                                 </label>
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="url"
-                                        value={form.documentUrl}
-                                        onChange={(e) => setForm({ ...form, documentUrl: e.target.value })}
-                                        placeholder="Uploaded document URL"
-                                        className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
-                                    />
-                                    <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0">
-                                        {uploadingDoc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
-                                        <input
-                                            type="file"
-                                            accept=".pdf,.doc,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                            onChange={handleDocumentUpload}
-                                            className="hidden"
-                                        />
-                                    </label>
-                                </div>
                             </div>
                         </div>
-
                         <div>
-                            <label className="block text-xs font-medium text-slate-500 mb-1">
-                                Excerpt / Summary (Optional)
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Featured Image</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="url"
+                                    value={form.coverImage}
+                                    onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
+                                    placeholder="https://..."
+                                    className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                                />
+                                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0">
+                                    {uploadingCover ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                        <Upload className="w-3.5 h-3.5" />
+                                    )}
+                                    <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Image Caption</label>
+                            <input
+                                type="text"
+                                value={form.imageCaption}
+                                onChange={(e) => setForm({ ...form, imageCaption: e.target.value })}
+                                placeholder="Featured image caption..."
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Attached PDF / DOCX</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="url"
+                                    value={form.documentUrl}
+                                    onChange={(e) => setForm({ ...form, documentUrl: e.target.value })}
+                                    placeholder="PDF or DOCX URL"
+                                    className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                                />
+                                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0">
+                                    {uploadingDoc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
+                                    <input
+                                        type="file"
+                                        accept=".pdf,.doc,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                        onChange={handleDocumentUpload}
+                                        className="hidden"
+                                    />
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Image Gallery */}
+                    <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                            <label className="text-xs font-medium text-slate-500">
+                                Additional Images / Gallery ({form.additionalImages.length})
                             </label>
+                            <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-white">
+                                {uploadingGallery ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImagePlus className="w-3 h-3" />}
+                                <span>Add Image</span>
+                                <input type="file" accept="image/*" onChange={handleGalleryUpload} className="hidden" />
+                            </label>
+                        </div>
+                        {form.additionalImages.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {form.additionalImages.map((imgUrl, idx) => (
+                                    <div key={idx} className="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-800">
+                                        <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    additionalImages: prev.additionalImages.filter((_, i) => i !== idx),
+                                                }))
+                                            }
+                                            className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-slate-950/80 text-white hover:text-red-400"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-medium text-slate-500 mb-1">
+                            Rich Text Article Content (TipTap)
+                        </label>
+                        <RichTextEditor
+                            key={`${editingId || 'new'}-${editorKey}`}
+                            initialHtml={form.contentHtml}
+                            initialText={form.content}
+                            rtl={form.language === 'ar'}
+                            onToggleRtl={() =>
+                                setForm((prev) => ({
+                                    ...prev,
+                                    language: prev.language === 'ar' ? 'ml' : 'ar',
+                                }))
+                            }
+                            onChange={({ html, text }) =>
+                                setForm((prev) => ({ ...prev, contentHtml: html, content: text }))
+                            }
+                        />
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Summary / Excerpt</label>
                             <textarea
                                 rows={2}
                                 value={form.excerpt}
                                 onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-white text-xs"
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
                             />
                         </div>
-
                         <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1">
-                                References (One per line)
+                                Pull Quotations (One per line)
                             </label>
                             <textarea
                                 rows={2}
-                                value={form.referencesText}
-                                onChange={(e) => setForm({ ...form, referencesText: e.target.value })}
-                                placeholder="Book / Hadith / Journal citation..."
-                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-white text-xs"
+                                value={form.quotationsText}
+                                onChange={(e) => setForm({ ...form, quotationsText: e.target.value })}
+                                placeholder="Key quote..."
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
                             />
                         </div>
+                    </div>
 
-                        <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">
+                                Tags (Comma separated)
+                            </label>
+                            <input
+                                type="text"
+                                value={form.tagsText}
+                                onChange={(e) => setForm({ ...form, tagsText: e.target.value })}
+                                placeholder="fiqh, history, suffa"
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">
+                                Publication Date
+                            </label>
+                            <input
+                                type="date"
+                                value={form.publishedAt}
+                                onChange={(e) => setForm({ ...form, publishedAt: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">SEO Title</label>
+                            <input
+                                type="text"
+                                value={form.seoTitle}
+                                onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">SEO Description</label>
+                            <input
+                                type="text"
+                                value={form.metaDescription}
+                                onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-medium text-slate-500 mb-1">
+                            References (One per line)
+                        </label>
+                        <textarea
+                            rows={2}
+                            value={form.referencesText}
+                            onChange={(e) => setForm({ ...form, referencesText: e.target.value })}
+                            placeholder="Book / Hadith / Journal citation..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
+                        />
+                    </div>
+
+                    {/* Highlights & Status */}
+                    <div className="grid sm:grid-cols-4 gap-2 pt-1">
+                        <label className="flex items-center gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
                             <input
                                 type="checkbox"
-                                checked={form.originalityDeclared}
-                                onChange={(e) => setForm({ ...form, originalityDeclared: e.target.checked })}
-                                className="mt-0.5"
+                                checked={form.isFeatured}
+                                onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
                             />
-                            <span>
-                                I confirm this submission is original work by the named author and has not been plagiarized.
-                            </span>
+                            <span>Featured</span>
                         </label>
+                        <label className="flex items-center gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={form.isEditorsChoice}
+                                onChange={(e) => setForm({ ...form, isEditorsChoice: e.target.checked })}
+                            />
+                            <span>Editor&apos;s Choice</span>
+                        </label>
+                        <label className="flex items-center gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={form.isTrending}
+                                onChange={(e) => setForm({ ...form, isTrending: e.target.checked })}
+                            />
+                            <span>Trending</span>
+                        </label>
+                        <select
+                            value={form.status}
+                            onChange={(e) => setForm({ ...form, status: e.target.value })}
+                            className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white"
+                        >
+                            <option value="draft">Draft</option>
+                            <option value="approved">Approved</option>
+                            <option value="scheduled">Scheduled</option>
+                            {canPublish && <option value="published">Published</option>}
+                        </select>
+                    </div>
 
-                        <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="flex flex-wrap gap-3 pt-1">
+                        <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => saveArticle('draft')}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium cursor-pointer"
+                        >
+                            Save Draft
+                        </button>
+                        <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => saveArticle()}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold cursor-pointer"
+                        >
+                            {saving ? 'Saving...' : 'Save Status'}
+                        </button>
+                        {canPublish && (
                             <button
                                 type="button"
                                 disabled={saving}
-                                onClick={() => submitArticle('draft')}
-                                className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium"
+                                onClick={() => saveArticle('published')}
+                                className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                             >
-                                Save Draft
+                                <Rocket className="w-4 h-4" />
+                                <span>Publish Now</span>
                             </button>
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => submitArticle('submitted')}
-                                className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
-                            >
-                                <Send className="w-4 h-4" />
-                                <span>{saving ? 'Sending...' : 'Submit for Review'}</span>
-                            </button>
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>
 
-            <div className="lg:col-span-6">
-                <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
-                    <h2 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-                        <FileText className="w-5 h-5 text-emerald-500" />
-                        <span>Submissions ({articles.length})</span>
-                    </h2>
+            <div className="lg:col-span-5">
+                <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                            <FileText className="w-5 h-5 text-emerald-500" />
+                            <span>Articles ({visibleArticles.length})</span>
+                        </h2>
+                        <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                        >
+                            <option value="all">All Statuses</option>
+                            <option value="draft">Drafts</option>
+                            <option value="approved">Approved</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="published">Published</option>
+                        </select>
+                    </div>
 
                     {loading ? (
                         <div className="text-center py-12 text-slate-500 flex items-center justify-center gap-2">
                             <Loader2 className="w-5 h-5 animate-spin" />
-                            <span>Loading submissions...</span>
+                            <span>Loading articles...</span>
                         </div>
-                    ) : articles.length === 0 ? (
-                        <p className="text-center py-12 text-slate-500 text-sm">No submissions yet.</p>
+                    ) : visibleArticles.length === 0 ? (
+                        <p className="text-center py-12 text-slate-500 text-sm">No articles found.</p>
                     ) : (
-                        <div className="space-y-4">
-                            {articles.map((item) => {
-                                const canEdit = ['draft', 'revision_requested', 'revision_required'].includes(
-                                    item.status
-                                );
-                                const canDelete = item.status === 'draft';
-                                const publicNotes = (item.reviewNotes || []).filter((rn) => !rn.isInternal);
-
-                                return (
-                                    <div key={item._id} className="bg-slate-950 border border-slate-800 rounded-xl p-4">
-                                        <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
-                                            <div>
-                                                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                                    <span
-                                                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
-                                                            STATUS_BADGES[item.status] || STATUS_BADGES.draft
-                                                        }`}
-                                                    >
-                                                        {item.status.replace(/_/g, ' ')}
+                        <div className="space-y-3 max-h-[760px] overflow-y-auto pr-1">
+                            {visibleArticles.map((item) => (
+                                <div key={item._id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                                                <span
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                                                        STATUS_BADGES[item.status] || STATUS_BADGES.draft
+                                                    }`}
+                                                >
+                                                    {item.status}
+                                                </span>
+                                                {item.isFeatured && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300">
+                                                        Featured
                                                     </span>
-                                                    <span className="text-xs text-slate-500">
-                                                        {item.category} • {item.language.toUpperCase()} • v{item.currentVersion || 1}
+                                                )}
+                                                {item.isEditorsChoice && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">
+                                                        Editor&apos;s Choice
                                                     </span>
-                                                </div>
-                                                <h3 className="text-base font-semibold text-white">{item.title}</h3>
-                                                <p className="text-xs text-slate-400">By {item.authorName}</p>
+                                                )}
+                                                {item.isTrending && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300">
+                                                        Trending
+                                                    </span>
+                                                )}
                                             </div>
-                                            <div className="flex items-center gap-1.5">
+                                            <h3 className="text-sm font-semibold text-white">{item.title}</h3>
+                                            <p className="text-[11px] text-slate-400">
+                                                {item.authorName} • {item.category} • {item.language.toUpperCase()}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => viewVersions(item._id)}
+                                                className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 cursor-pointer"
+                                                title="Version History"
+                                            >
+                                                <History className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => startEdit(item)}
+                                                className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 cursor-pointer"
+                                                title="Edit Article"
+                                            >
+                                                <Edit3 className="w-3.5 h-3.5" />
+                                            </button>
+                                            {(item.status !== 'published' || canPublish) && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => viewVersions(item._id)}
-                                                    className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400"
-                                                    title="Version History"
+                                                    onClick={() => handleDelete(item._id)}
+                                                    className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-red-400 cursor-pointer"
+                                                    title="Delete Article"
                                                 >
-                                                    <History className="w-4 h-4" />
+                                                    <Trash2 className="w-3.5 h-3.5" />
                                                 </button>
-                                                {item.status === 'published' && (
-                                                    <Link
-                                                        href={`/magazine/articles/${item.slug}`}
-                                                        className="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 text-xs font-medium"
-                                                    >
-                                                        View
-                                                    </Link>
-                                                )}
-                                                {canEdit && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => startEdit(item)}
-                                                        className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400"
-                                                        title="Edit / Revise"
-                                                    >
-                                                        <Edit3 className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                                {canDelete && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDelete(item._id)}
-                                                        className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-red-400"
-                                                        title="Delete"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                            </div>
+                                            )}
                                         </div>
+                                    </div>
 
-                                        {publicNotes.length > 0 && (
-                                            <div className="mt-3 pt-3 border-t border-slate-800 space-y-1">
-                                                <p className="text-[11px] font-semibold text-amber-400">
-                                                    Editorial Feedback:
-                                                </p>
-                                                {publicNotes.map((rn, idx) => (
-                                                    <p key={idx} className="text-xs text-slate-400">
-                                                        <span className="text-slate-300 font-medium">
-                                                            {rn.reviewerName}:
-                                                        </span>{' '}
-                                                        {rn.note}
-                                                    </p>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {versionsForId === item._id && (
-                                            <div className="mt-3 pt-3 border-t border-slate-800 space-y-1.5">
-                                                <p className="text-[11px] font-semibold text-emerald-400">
-                                                    Version History:
-                                                </p>
-                                                {versions.map((v) => (
-                                                    <p key={v._id} className="text-xs text-slate-400">
-                                                        v{v.versionNumber} — {v.editedByName} ({v.note})
-                                                    </p>
-                                                ))}
-                                            </div>
+                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                        {item.status === 'published' ? (
+                                            <>
+                                                <Link
+                                                    href={`/magazine/articles/${item.slug}`}
+                                                    target="_blank"
+                                                    className="px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 text-[11px] font-medium"
+                                                >
+                                                    View Live
+                                                </Link>
+                                                {canPublish && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => quickSetStatus(item._id, 'draft')}
+                                                        className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-amber-300 text-[11px] cursor-pointer"
+                                                    >
+                                                        Unpublish
+                                                    </button>
+                                                )}
+                                            </>
+                                        ) : (
+                                            canPublish && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => quickSetStatus(item._id, 'published')}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-medium cursor-pointer"
+                                                >
+                                                    <CheckCircle className="w-3 h-3" />
+                                                    <span>Publish</span>
+                                                </button>
+                                            )
                                         )}
                                     </div>
-                                );
-                            })}
+
+                                    {versionsForId === item._id && (
+                                        <div className="mt-2 pt-2 border-t border-slate-800 space-y-1">
+                                            <p className="text-[11px] font-semibold text-emerald-400">Version History:</p>
+                                            {versions.map((v) => (
+                                                <p key={v._id} className="text-[11px] text-slate-400">
+                                                    v{v.versionNumber} — {v.editedByName} ({v.note})
+                                                </p>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
                         </div>
                     )}
                 </div>
             </div>
+
+            {previewOpen && (
+                <div
+                    className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+                    onClick={() => setPreviewOpen(false)}
+                >
+                    <div
+                        className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 border border-slate-200 dark:border-slate-800 space-y-5"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                                Article Preview ({form.status})
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setPreviewOpen(false)}
+                                className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <h1 className="text-2xl sm:text-3xl font-bold leading-snug">
+                            {form.title || 'Untitled Article'}
+                        </h1>
+                        {form.subtitle && <p className="text-slate-500 text-base">{form.subtitle}</p>}
+                        {form.coverImage && (
+                            <figure className="space-y-2">
+                                <img
+                                    src={form.coverImage}
+                                    alt={form.title}
+                                    className="w-full max-h-80 object-cover rounded-2xl"
+                                />
+                                {form.imageCaption && (
+                                    <figcaption className="text-xs text-slate-500 text-center">
+                                        {form.imageCaption}
+                                    </figcaption>
+                                )}
+                            </figure>
+                        )}
+                        <div
+                            dir={form.language === 'ar' ? 'rtl' : 'ltr'}
+                            className="prose dark:prose-invert max-w-none leading-relaxed"
+                            dangerouslySetInnerHTML={{
+                                __html: form.contentHtml || `<p>${form.content || ''}</p>`,
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

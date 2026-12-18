@@ -25,14 +25,12 @@ export const organizationSchema = {
     '@type': 'ContactPoint',
     telephone: '+91-98470-70200',
     contactType: 'General Inquiries',
-    email: 'jamianooriya@gmail.com',
+    email: 'Suhba313@gmail.com',
     availableLanguage: ['English', 'Malayalam', 'Arabic'],
   },
   sameAs: [
-    // Add your social media URLs here when available
-    'https://facebook.com/suhba',
-    'https://instagram.com/suhba',
-    'https://twitter.com/suhba',
+    'https://www.instagram.com/suhba_alathurpadidars?dmpr=MWkzOGxueG15ODVzbg==',
+    'https://youtube.com/@suhbstudentsunion?si=4UKjaTxwM2Rwd8vl',
   ],
   parentOrganization: {
     '@type': 'EducationalOrganization',

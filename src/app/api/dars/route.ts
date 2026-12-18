@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Dars } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl, slugify } from '@/lib/validation';
+import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 function escapeRegex(value: string): string {
@@ -17,7 +19,7 @@ export async function GET(req: Request) {
         const sortBy = searchParams.get('sort') === 'name' ? 'name' : 'serial';
 
         if (showAll) {
-            const session = await requireRole(['admin', 'editor', 'coordinator']);
+            const session = await requireCommitteePermission('dars');
             if (!session) {
                 return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
             }
@@ -67,7 +69,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-    const session = await requireRole(['admin']);
+    const session = await requireCommitteePermission('dars');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -127,7 +129,17 @@ export async function POST(req: Request) {
             updatedAt: now,
         });
 
+        await recordAuditLog({
+            session,
+            action: 'dars_created',
+            targetType: 'Dars',
+            targetId: String(created._id),
+            details: created.name,
+        });
+
         invalidateCachePrefixes(['pub:dars', 'mag:']);
+        revalidatePath('/dars');
+        revalidatePath('/magazine/dars');
         return NextResponse.json({ success: true, data: created }, { status: 201 });
     } catch (error: unknown) {
         console.error('Error creating Dars:', error);

@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import { Dars } from '@/lib/models';
-import { requireRole } from '@/lib/auth';
+import { requireCommitteePermission } from '@/lib/auth';
 import { cleanString, isValidObjectId, sanitizeUrl } from '@/lib/validation';
+import { recordAuditLog } from '@/lib/audit';
 import { invalidateCachePrefixes } from '@/lib/server-cache';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin', 'coordinator']);
+    const session = await requireCommitteePermission('dars');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -17,20 +19,16 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             return NextResponse.json({ success: false, error: 'Invalid Dars ID' }, { status: 400 });
         }
 
-        if (session.role === 'coordinator' && session.darsId !== id) {
-            return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
-        }
-
         await dbConnect();
         const body = await req.json();
         const update: Record<string, unknown> = {};
 
-        if (body?.name !== undefined && session.role === 'admin') {
+        if (body?.name !== undefined) {
             const name = cleanString(body.name, 140);
             if (!name) return NextResponse.json({ success: false, error: 'Name is required' }, { status: 400 });
             update.name = name;
         }
-        if (body?.serialNumber !== undefined && session.role === 'admin') {
+        if (body?.serialNumber !== undefined) {
             const rawSerial = String(body.serialNumber ?? '').trim();
             if (rawSerial === '') {
                 update.$unset = { serialNumber: 1 };
@@ -66,14 +64,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             update.image = imageCheck.value;
         }
         if (body?.description !== undefined) update.description = cleanString(body.description, 1000);
-        if (body?.coordinatorId !== undefined && session.role === 'admin') {
-            const coordId = cleanString(body.coordinatorId, 60);
-            if (coordId && !isValidObjectId(coordId)) {
-                return NextResponse.json({ success: false, error: 'Invalid coordinatorId' }, { status: 400 });
-            }
-            update.coordinatorId = coordId || null;
-        }
-        if (typeof body?.isActive === 'boolean' && session.role === 'admin') {
+        if (typeof body?.isActive === 'boolean') {
             update.isActive = body.isActive;
         }
 
@@ -84,7 +75,17 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             return NextResponse.json({ success: false, error: 'Dars not found' }, { status: 404 });
         }
 
+        await recordAuditLog({
+            session,
+            action: 'dars_updated',
+            targetType: 'Dars',
+            targetId: id,
+            details: updated.name,
+        });
+
         invalidateCachePrefixes(['pub:dars', 'mag:']);
+        revalidatePath('/dars');
+        revalidatePath('/magazine/dars');
         return NextResponse.json({ success: true, data: updated });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to update Dars' }, { status: 500 });
@@ -92,7 +93,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-    const session = await requireRole(['admin']);
+    const session = await requireCommitteePermission('dars');
     if (!session) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -109,7 +110,17 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
             return NextResponse.json({ success: false, error: 'Dars not found' }, { status: 404 });
         }
 
+        await recordAuditLog({
+            session,
+            action: 'dars_deleted',
+            targetType: 'Dars',
+            targetId: id,
+            details: deleted.name,
+        });
+
         invalidateCachePrefixes(['pub:dars', 'mag:']);
+        revalidatePath('/dars');
+        revalidatePath('/magazine/dars');
         return NextResponse.json({ success: true });
     } catch {
         return NextResponse.json({ success: false, error: 'Failed to delete Dars' }, { status: 500 });
