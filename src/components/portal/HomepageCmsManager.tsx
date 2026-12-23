@@ -531,7 +531,7 @@ export default function HomepageCmsManager({ initialSubTab = 'sections' }: { ini
                             <div key={idx} className="grid sm:grid-cols-4 gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3">
                                 <input
                                     type="text"
-                                    placeholder="Value (e.g. 940)"
+                                    placeholder="Value (e.g. 1000+)"
                                     value={item.value}
                                     onChange={(e) =>
                                         setStats((p) => ({

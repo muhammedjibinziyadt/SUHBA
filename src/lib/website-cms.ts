@@ -121,7 +121,7 @@ export const DEFAULT_ABOUT_CONFIG: AboutConfig = {
     title: 'പാരമ്പര്യത്തിൽ വേരൂന്നിയ',
     highlight: 'പ്രയാണം',
     description:
-        '1985 മുതൽ ഇസ്‌ലാമിക വിജ്ഞാനത്തിന്റെയും സാമൂഹിക സേവനത്തിന്റെയും ദീപസ്തംഭമായി SUHBA നിലകൊള്ളുന്നു. വിശുദ്ധ വിജ്ഞാനവും ആധുനിക മികവും സംയോജിപ്പിച്ച്, അറിവിന്റെ ദീപം വഹിക്കുന്ന ഒരു തലമുറയെ ഞങ്ങൾ വാർത്തെടുക്കുന്നു.',
+        'ഇസ്‌ലാമിക വിജ്ഞാനത്തിന്റെയും സാമൂഹിക സേവനത്തിന്റെയും ദീപസ്തംഭമായി SUHBA നിലകൊള്ളുന്നു. വിശുദ്ധ വിജ്ഞാനവും ആധുനിക മികവും സംയോജിപ്പിച്ച്, അറിവിന്റെ ദീപം വഹിക്കുന്ന ഒരു തലമുറയെ ഞങ്ങൾ വാർത്തെടുക്കുന്നു.',
     image: '/img/4.webp',
     ctaText: 'മുഴുവൻ ചരിത്രവും വായിക്കുക',
     ctaUrl: '/suffa',
@@ -140,8 +140,8 @@ export const DEFAULT_ABOUT_CONFIG: AboutConfig = {
 export const DEFAULT_STATS_CONFIG: StatsConfig = {
     visible: true,
     items: [
-        { label: 'സജീവ വിദ്യാർത്ഥികൾ', value: '940', desc: 'വിജ്ഞാന മികവിലേക്ക്', icon: 'Users' },
-        { label: 'വാർഷിക പരിപാടികൾ', value: '50+', desc: 'കലാ-വൈജ്ഞാനിക വേദികൾ', icon: 'Calendar' },
+        { label: 'സജീവ വിദ്യാർത്ഥികൾ', value: '1000+', desc: 'വിജ്ഞാനത്തിന്റെ വെളിച്ചത്തിലേക്ക് വളരുന്ന വിദ്യാർത്ഥികൾ', icon: 'Users' },
+        { label: 'ദർസ് ശൃംഖല', value: '100+', desc: 'ഉസ്താദുമാരുടെ കീഴിലുള്ള ദർസ് സംവിധാനങ്ങൾ', icon: 'Calendar' },
         { label: 'ദർസുകൾ', value: '42', desc: 'സുഫ്ഫ ദർസ് കേന്ദ്രങ്ങൾ', icon: 'BookOpen' },
     ],
 };
@@ -193,7 +193,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionItem[] = [
         id: 'stats',
         type: 'stats',
         title: 'Key Statistics',
-        subtitle: '940 Students • 50+ Programs • 42 Dars',
+        subtitle: '1000+ Students • 100+ Dars Network • 42 Dars',
         description: 'Homepage highlights strip',
         image: '',
         backgroundImage: '',

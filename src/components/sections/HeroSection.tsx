@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSiteSettings } from '@/lib/providers/site-settings-provider';
 import type { HeroConfig } from '@/lib/website-cms';
 
@@ -82,7 +82,7 @@ const HeroSection = ({ initialConfig }: { initialConfig?: HeroConfig }) => {
                         </p>
                     </div>
 
-                    {(activeSlide?.ctaText || config.primaryCtaText || config.secondaryCtaText) && (
+                    {(activeSlide?.ctaText || config.primaryCtaText || config.secondaryCtaText) ? (
                         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                             {(activeSlide?.ctaText || config.primaryCtaText) && (
                                 <Link
@@ -101,6 +101,25 @@ const HeroSection = ({ initialConfig }: { initialConfig?: HeroConfig }) => {
                                     <span>{config.secondaryCtaText}</span>
                                 </Link>
                             )}
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center gap-2.5 pt-5 sm:pt-7">
+                            <Link
+                                href="/magazine"
+                                prefetch={true}
+                                className="group inline-flex items-center justify-center gap-3 min-h-[50px] px-7 sm:px-9 py-3.5 rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-poppins text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] border border-emerald-300/30 shadow-[0_14px_34px_-10px_rgba(16,185,129,0.58)] hover:shadow-[0_18px_40px_-8px_rgba(16,185,129,0.72)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                            >
+                                <BookOpen className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" aria-hidden="true" />
+                                <span>EXPLORE THE MAGAZINE</span>
+                                <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                            </Link>
+                            <Link
+                                href="/magazine/current-issue"
+                                prefetch={true}
+                                className="font-outfit text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] text-foreground/75 hover:text-emerald-600 dark:text-slate-300/85 dark:hover:text-emerald-400 underline-offset-4 hover:underline transition-colors"
+                            >
+                                READ OUR LATEST EDITION
+                            </Link>
                         </div>
                     )}
 
