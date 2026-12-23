@@ -57,17 +57,29 @@ export function MagazineArticleCard({ article }: { article: PublicArticleItem })
             className="group bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden hover:border-emerald-500/40 transition-all flex flex-col justify-between"
         >
             <div>
-                {article.coverImage && (
-                    <div className="h-44 overflow-hidden bg-slate-900">
+                <div className="aspect-[16/9] overflow-hidden bg-slate-900 relative">
+                    {article.coverImage ? (
                         <img
                             src={article.coverImage}
                             alt={article.title}
+                            width={1200}
+                            height={675}
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                    </div>
-                )}
+                    ) : (
+                        <div
+                            className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#061822] via-[#0b2f2d] to-[#1e1338] text-emerald-300/75"
+                            aria-hidden="true"
+                        >
+                            <BookOpen className="w-10 h-10 mb-1.5 opacity-80" />
+                            <span className="text-[10px] uppercase tracking-[0.22em] text-emerald-200/70">
+                                SUHBA
+                            </span>
+                        </div>
+                    )}
+                </div>
                 <div className="p-6">
                     <div className="flex flex-wrap items-center gap-2 mb-3">
                         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">

@@ -710,13 +710,13 @@ export default function ArticleComposer({ canPublish = true }: { canPublish?: bo
                             <label className="block text-xs font-medium text-slate-500 mb-1">Featured Image</label>
                             <div className="flex items-center gap-2">
                                 <input
-                                    type="url"
+                                    type="text"
                                     value={form.coverImage}
                                     onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
-                                    placeholder="https://..."
+                                    placeholder="/images/articles/... or https://..."
                                     className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs"
                                 />
-                                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0">
+                                <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-xs text-white shrink-0 hover:bg-slate-700 transition-colors">
                                     {uploadingCover ? (
                                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                     ) : (
@@ -724,7 +724,26 @@ export default function ArticleComposer({ canPublish = true }: { canPublish?: bo
                                     )}
                                     <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
                                 </label>
+                                {form.coverImage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setForm({ ...form, coverImage: '' })}
+                                        aria-label="Remove featured image"
+                                        className="p-2 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 transition-colors cursor-pointer shrink-0"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                )}
                             </div>
+                            {form.coverImage && (
+                                <div className="mt-2 relative w-full max-w-[260px] aspect-[16/9] rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                                    <img
+                                        src={form.coverImage}
+                                        alt="Featured image preview"
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+                            )}
                         </div>
                     </div>
 
