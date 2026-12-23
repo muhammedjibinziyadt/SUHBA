@@ -6,6 +6,7 @@ import {
     BookOpen,
     Calendar,
     FileText,
+    FileUp,
     FolderOpen,
     History,
     Image as ImageIcon,
@@ -20,12 +21,14 @@ import AuthorManager from './AuthorManager';
 import CategoryManager from './CategoryManager';
 import IssueBuilderManager from './IssueBuilderManager';
 import MediaLibraryManager from './MediaLibraryManager';
+import PdfImportManager from './PdfImportManager';
 import PublishingCalendarPanel from './PublishingCalendarPanel';
 
 type MagazineAdminSection =
     | 'overview'
     | 'editions'
     | 'articles'
+    | 'pdf_import'
     | 'categories'
     | 'authors'
     | 'media_library'
@@ -41,6 +44,7 @@ const MAGAZINE_ADMIN_MENU: Array<{
     { id: 'overview', label: 'Overview & Analytics', icon: Activity, requiredPermission: 'analytics' },
     { id: 'editions', label: 'Monthly Editions & Builder', icon: BookOpen, requiredPermission: 'issues' },
     { id: 'articles', label: 'Article Editor', icon: FileText, requiredPermission: 'articles' },
+    { id: 'pdf_import', label: 'PDF Bulk Import', icon: FileUp, requiredPermission: 'articles' },
     { id: 'categories', label: 'Categories', icon: FolderOpen, requiredPermission: 'categories' },
     { id: 'authors', label: 'Authors', icon: UserCheck, requiredPermission: 'authors' },
     { id: 'media_library', label: 'Media & PDF Library', icon: ImageIcon, requiredPermission: 'media' },
@@ -101,6 +105,7 @@ export default function MagazineAdminModule({
                 {resolvedSection === 'overview' && <AnalyticsPanel />}
                 {resolvedSection === 'editions' && <IssueBuilderManager />}
                 {resolvedSection === 'articles' && <ArticleComposer canPublish={canPublish} />}
+                {resolvedSection === 'pdf_import' && <PdfImportManager />}
                 {resolvedSection === 'categories' && <CategoryManager />}
                 {resolvedSection === 'authors' && <AuthorManager />}
                 {resolvedSection === 'media_library' && <MediaLibraryManager />}

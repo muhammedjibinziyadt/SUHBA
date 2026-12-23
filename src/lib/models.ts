@@ -316,6 +316,11 @@ const ArticleSchema = new Schema({
     isTrending: { type: Boolean, default: false },
     seoTitle: { type: String, default: '' },
     metaDescription: { type: String, default: '' },
+    sourcePdfPage: { type: String, default: '' },
+    sourcePdfName: { type: String, default: '' },
+    darsNameRaw: { type: String, default: '' },
+    needsVerification: { type: Boolean, default: false },
+    verificationNote: { type: String, default: '' },
     currentVersion: { type: Number, default: 1 },
     status: {
         type: String,
@@ -344,7 +349,7 @@ const ArticleSchema = new Schema({
     updatedAt: { type: Date, default: Date.now },
 });
 
-const Article = registerModel('Article', ArticleSchema, 'isEditorsChoice');
+const Article = registerModel('Article', ArticleSchema, 'sourcePdfPage');
 
 const ArticleVersionSchema = new Schema({
     articleId: { type: Schema.Types.ObjectId, ref: 'Article', required: true },
@@ -596,6 +601,25 @@ const RateLimitSchema = new Schema({
 
 const RateLimit = registerModel('RateLimit', RateLimitSchema);
 
+const PdfImportLogSchema = new Schema({
+    fileName: { type: String, required: true },
+    mediaUrl: { type: String, default: '' },
+    issueId: { type: Schema.Types.ObjectId, ref: 'Issue' },
+    issueTitle: { type: String, default: '' },
+    totalDetected: { type: Number, default: 0 },
+    importedCount: { type: Number, default: 0 },
+    draftCount: { type: Number, default: 0 },
+    skippedDuplicates: { type: Number, default: 0 },
+    failedCount: { type: Number, default: 0 },
+    verificationCount: { type: Number, default: 0 },
+    details: { type: Schema.Types.Mixed, default: {} },
+    importedById: { type: String, default: '' },
+    importedByName: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const PdfImportLog = registerModel('PdfImportLog', PdfImportLogSchema);
+
 export {
     Announcement,
     Banner,
@@ -619,4 +643,5 @@ export {
     SitePage,
     NewsletterSubscriber,
     RateLimit,
+    PdfImportLog,
 };
