@@ -8,6 +8,7 @@ import Footer from "@/components/ui/footer";
 import AnnouncementBar from '@/components/AnnouncementBar';
 import Header from "@/components/header";
 import NavigationProgress from "@/components/NavigationProgress";
+import InaugurationOverlay from "@/components/InaugurationOverlay";
 import { organizationSchema, websiteSchema } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/site-config";
 import { Suspense } from "react";
@@ -183,6 +184,7 @@ export default function RootLayout({
             <GoogleAnalytics />
             <NavigationProgress />
           </Suspense>
+          <InaugurationOverlay />
           <TooltipProvider delayDuration={0}>
             <AnnouncementProvider>
               <SiteSettingsProvider>
