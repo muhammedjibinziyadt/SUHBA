@@ -1,0 +1,380 @@
+/* Scoped, GPU-composited animations for the SUHBA Official Inauguration Screen */
+
+html[data-suhba-launch="seen"] .suhba-inauguration-root {
+  display: none !important;
+}
+
+.suhba-inauguration-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+}
+
+.suhba-inauguration-root.is-exiting {
+  pointer-events: none;
+}
+
+/* 3D Perspective Book Stage */
+.suhba-book-stage {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+  perspective-origin: center center;
+  overflow: hidden;
+}
+
+.suhba-book-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.25%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  background-color: #050b18;
+  overflow: hidden;
+}
+
+.suhba-book-leaf-left {
+  left: 0;
+  transform-origin: left center;
+  background-image:
+    radial-gradient(ellipse 110% 70% at 100% 18%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 90% 65% at 88% 48%, rgba(139, 92, 246, 0.14) 0%, transparent 64%),
+    radial-gradient(ellipse 100% 60% at 20% 92%, rgba(88, 28, 135, 0.16) 0%, transparent 60%),
+    linear-gradient(115deg, #040914 0%, #071226 58%, #0a1930 100%);
+  box-shadow:
+    inset -28px 0 48px -18px rgba(0, 0, 0, 0.62),
+    inset -1px 0 0 rgba(167, 243, 208, 0.16);
+}
+
+.suhba-book-leaf-right {
+  right: 0;
+  transform-origin: right center;
+  background-image:
+    radial-gradient(ellipse 110% 70% at 0% 18%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 90% 65% at 12% 48%, rgba(139, 92, 246, 0.14) 0%, transparent 64%),
+    radial-gradient(ellipse 100% 60% at 80% 92%, rgba(5, 150, 105, 0.15) 0%, transparent 60%),
+    linear-gradient(245deg, #040914 0%, #071226 58%, #0a1930 100%);
+  box-shadow:
+    inset 28px 0 48px -18px rgba(0, 0, 0, 0.62),
+    inset 1px 0 0 rgba(196, 181, 253, 0.14);
+}
+
+/* Subtle luxury paper lattice texture (tiny inline SVG data URI, zero network hit) */
+.suhba-leaf-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.055;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' fill='none' stroke='%23e2e8f0' stroke-width='0.6'/%3E%3Ccircle cx='32' cy='32' r='1.2' fill='%2310b981'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+/* Delicate inner page highlight strip for realistic folio edges */
+.suhba-book-leaf-left::after,
+.suhba-book-leaf-right::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.suhba-book-leaf-left::after {
+  left: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent);
+}
+
+.suhba-book-leaf-right::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.12), transparent);
+}
+
+/* Soft radial veil that opens behind the pages for light movement */
+.suhba-opening-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 62% 72% at 50% 50%,
+    rgba(236, 253, 245, 0.28) 0%,
+    rgba(16, 185, 129, 0.16) 34%,
+    rgba(139, 92, 246, 0.12) 58%,
+    transparent 82%
+  );
+  will-change: opacity, transform;
+}
+
+/* Center spine beam that flares smoothly as the book unfolds */
+.suhba-spine-flare {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%) scaleX(1);
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(167, 243, 208, 0.45) 18%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(196, 181, 253, 0.5) 82%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 28px 6px rgba(16, 185, 129, 0.42),
+    0 0 60px 14px rgba(139, 92, 246, 0.26);
+  will-change: transform, opacity;
+}
+
+/* Unfolding leaf keyframes (~1.4s total transition) */
+.suhba-inauguration-root.is-exiting .suhba-book-leaf-left {
+  animation: suhba-leaf-open-left 1280ms cubic-bezier(0.64, 0.04, 0.24, 1) 140ms forwards;
+}
+
+.suhba-inauguration-root.is-exiting .suhba-book-leaf-right {
+  animation: suhba-leaf-open-right 1280ms cubic-bezier(0.64, 0.04, 0.24, 1) 140ms forwards;
+}
+
+.suhba-inauguration-root.is-exiting .suhba-spine-flare {
+  animation: suhba-spine-flare-anim 1080ms cubic-bezier(0.22, 1, 0.36, 1) 60ms forwards;
+}
+
+.suhba-inauguration-root.is-exiting .suhba-opening-veil {
+  animation: suhba-veil-bloom 1250ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+}
+
+.suhba-inauguration-root.is-exiting .suhba-content-layer {
+  animation: suhba-content-exit 340ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes suhba-leaf-open-left {
+  0% {
+    transform: rotateY(0deg) translateX(0);
+    opacity: 1;
+  }
+  65% {
+    transform: rotateY(-54deg) translateX(-18%);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(-88deg) translateX(-52%);
+    opacity: 0;
+  }
+}
+
+@keyframes suhba-leaf-open-right {
+  0% {
+    transform: rotateY(0deg) translateX(0);
+    opacity: 1;
+  }
+  65% {
+    transform: rotateY(54deg) translateX(18%);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(88deg) translateX(52%);
+    opacity: 0;
+  }
+}
+
+@keyframes suhba-spine-flare-anim {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.6) scaleY(0.2);
+  }
+  26% {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(2.4) scaleY(1);
+  }
+  68% {
+    opacity: 0.72;
+    transform: translateX(-50%) scaleX(16) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(34) scaleY(1);
+  }
+}
+
+@keyframes suhba-veil-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+/* Staggered calm entrance on initial paint */
+.suhba-enter {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: suhba-content-rise 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.suhba-enter-delay-1 { animation-delay: 60ms; }
+.suhba-enter-delay-2 { animation-delay: 140ms; }
+.suhba-enter-delay-3 { animation-delay: 240ms; }
+.suhba-enter-delay-4 { animation-delay: 320ms; }
+.suhba-enter-delay-5 { animation-delay: 400ms; }
+.suhba-enter-delay-6 { animation-delay: 480ms; }
+
+@keyframes suhba-content-rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes suhba-content-exit {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+}
+
+/* Subtle medallion halo breathing */
+.suhba-medallion-halo {
+  animation: suhba-halo-pulse 5.2s ease-in-out infinite;
+}
+
+@keyframes suhba-halo-pulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+/* Gentle floating motion on the open-book motif */
+.suhba-book-motif {
+  animation: suhba-book-float 6s ease-in-out infinite;
+}
+
+@keyframes suhba-book-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Premium emerald CTA light sheen */
+.suhba-cta-btn {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(135deg, #047857 0%, #059669 42%, #10b981 78%, #0d9488 100%);
+  box-shadow:
+    0 18px 44px -12px rgba(16, 185, 129, 0.55),
+    0 0 0 1px rgba(167, 243, 208, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.suhba-cta-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  transform: translateX(-160%) skewX(-22deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.suhba-cta-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow:
+    0 22px 52px -12px rgba(16, 185, 129, 0.68),
+    0 0 28px rgba(139, 92, 246, 0.22),
+    0 0 0 1px rgba(209, 250, 229, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.suhba-cta-btn:hover::before {
+  transform: translateX(340%) skewX(-22deg);
+}
+
+.suhba-cta-btn:active {
+  transform: translateY(0) scale(0.975);
+}
+
+/* Status indicator pulse */
+.suhba-status-dot {
+  animation: suhba-dot-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes suhba-dot-glow {
+  0%, 100% {
+    opacity: 0.78;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+  }
+}
+
+/* Accessibility: Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .suhba-enter {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .suhba-medallion-halo,
+  .suhba-book-motif,
+  .suhba-status-dot {
+    animation: none !important;
+  }
+
+  .suhba-cta-btn::before {
+    display: none;
+  }
+
+  .suhba-inauguration-root.is-exiting .suhba-book-leaf-left,
+  .suhba-inauguration-root.is-exiting .suhba-book-leaf-right,
+  .suhba-inauguration-root.is-exiting .suhba-spine-flare,
+  .suhba-inauguration-root.is-exiting .suhba-opening-veil {
+    animation: suhba-reduced-fade 260ms ease forwards !important;
+  }
+
+  .suhba-inauguration-root.is-exiting .suhba-content-layer {
+    animation: suhba-reduced-fade 200ms ease forwards !important;
+  }
+}
+
+@keyframes suhba-reduced-fade {
+  to {
+    opacity: 0;
+  }
+}

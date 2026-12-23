@@ -19,7 +19,7 @@ export async function generateMetadata({
     if (!issue) return { title: 'Issue Not Found | SUHBA' };
     return {
         title: `${issue.title} | SUHBA Magazine`,
-        description: issue.description || `SUHBA Volume ${issue.volume}, Issue ${issue.issueNumber}`,
+        description: `SUHBA Digital Magazine — ${issue.month ? `${issue.month} ${issue.year} • ` : ''}Volume ${issue.volume}, Issue ${issue.issueNumber}`,
     };
 }
 
