@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Poppins } from "next/font/google";
-import localFont from "next/font/local";
+import { Noto_Naskh_Arabic, Noto_Serif_Malayalam, Outfit, Poppins } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ClientNeonCursor from "@/components/ClientNeonCursor";
@@ -31,21 +30,20 @@ const poppins = Poppins({
   preload: true,
 });
 
-const mluRenuka = localFont({
-  src: [
-    {
-      path: "../../public/fonts/mlu-renuka normal.ttf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../../public/fonts/mlu-renuka bold.ttf",
-      weight: "700",
-      style: "normal",
-    },
-  ],
-  variable: "--font-mlu-renuka",
+const notoSerifMalayalam = Noto_Serif_Malayalam({
+  variable: "--font-noto-serif-malayalam",
+  subsets: ["malayalam", "latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
+  preload: true,
+});
+
+const notoNaskhArabic = Noto_Naskh_Arabic({
+  variable: "--font-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "600"],
+  display: "swap",
+  preload: false,
 });
 
 const siteUrl = SITE_URL;
@@ -173,7 +171,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
       </head>
       <body
-        className={`${outfit.variable} ${poppins.variable} ${mluRenuka.variable} font-sans antialiased bg-background text-foreground`}
+        className={`${outfit.variable} ${poppins.variable} ${notoSerifMalayalam.variable} ${notoNaskhArabic.variable} font-sans antialiased bg-background text-foreground`}
       >
         <ThemeProvider
           attribute="class"

@@ -81,13 +81,23 @@ export default function ArticleDetailClient({
 
     const fontClass =
         fontSizeLevel === 0
-            ? 'text-base leading-[2]'
+            ? 'text-[16px] leading-[1.92]'
             : fontSizeLevel === 2
-            ? 'text-xl sm:text-2xl leading-[2.15]'
-            : 'text-lg sm:text-xl leading-[2.05]';
+            ? 'text-[19px] sm:text-[21px] leading-[2.08]'
+            : 'magazine-article-body';
 
     return (
-        <article className="relative py-12 sm:py-16 bg-background min-h-screen">
+        <article className="relative py-12 sm:py-16 bg-background min-h-screen overflow-hidden">
+            <img
+                src="/images/magazine/open-book.svg"
+                alt=""
+                width={220}
+                height={172}
+                loading="lazy"
+                decoding="async"
+                aria-hidden="true"
+                className="hidden xl:block pointer-events-none select-none fixed bottom-8 right-6 w-48 h-auto opacity-25 dark:opacity-15 z-0"
+            />
             <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-800 z-50">
                 <div
                     className="h-full bg-emerald-600 transition-all duration-150"
@@ -95,7 +105,7 @@ export default function ArticleDetailClient({
                 />
             </div>
 
-            <div className="container mx-auto px-4 sm:px-6 max-w-3xl">
+            <div className="container mx-auto px-4 sm:px-6 max-w-3xl relative z-10">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                     <Link
                         href={article.issueSlug ? `/magazine/issues/${article.issueSlug}` : '/magazine/articles'}
@@ -187,7 +197,7 @@ export default function ArticleDetailClient({
                     </div>
 
                     <h1
-                        className={`text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white mb-4 leading-[1.35] ${
+                        className={`magazine-article-heading font-bold text-slate-900 dark:text-white mb-4 ${
                             isRtl ? 'font-arabic' : ''
                         }`}
                     >

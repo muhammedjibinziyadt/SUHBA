@@ -43,21 +43,18 @@ export default async function CurrentIssuePage() {
                                     )}
                                 </div>
                                 <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-between">
-                                    <div>
-                                        <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold mb-4">
+                                    <div className="flex flex-col justify-center flex-1">
+                                        <span className="inline-block w-fit px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold mb-4">
                                             നിലവിലെ പതിപ്പ് • വാല്യം {issue.volume} • ലക്കം {issue.issueNumber}
+                                            {issue.month ? ` • ${issue.month} ${issue.year}` : ''}
                                         </span>
-                                        <h1 className="text-3xl sm:text-4xl font-bold mb-4 leading-[1.35]">
+                                        <h1 className="magazine-article-heading font-bold text-slate-900 dark:text-white mb-4">
                                             {issue.title}
                                         </h1>
-                                        {issue.description && (
-                                            <p className="text-slate-600 dark:text-slate-400 leading-[1.85] mb-4">
-                                                {issue.description}
-                                            </p>
-                                        )}
-                                        {issue.editorsNote && (
-                                            <p className="text-sm bg-white dark:bg-slate-950 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 leading-[1.8]">
-                                                <strong>എഡിറ്റോറിയൽ കുറിപ്പ്:</strong> {issue.editorsNote}
+                                        {issue.publishedAt && (
+                                            <p className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
+                                                <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                                <span>{new Date(issue.publishedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                                             </p>
                                         )}
                                     </div>

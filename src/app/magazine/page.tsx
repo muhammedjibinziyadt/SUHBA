@@ -60,7 +60,28 @@ export default async function MagazineHomePage() {
             <MagazineSubNav />
 
             <section className="relative py-12 sm:py-16 overflow-hidden">
-                <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl space-y-16">
+                {/* Subtle literary background illustrations (desktop/tablet only, zero CLS) */}
+                <img
+                    src="/images/magazine/scholar-reading.svg"
+                    alt=""
+                    width={240}
+                    height={240}
+                    loading="lazy"
+                    decoding="async"
+                    aria-hidden="true"
+                    className="hidden lg:block pointer-events-none select-none absolute top-6 left-4 xl:left-10 w-52 h-52 opacity-40 dark:opacity-25"
+                />
+                <img
+                    src="/images/magazine/open-book.svg"
+                    alt=""
+                    width={260}
+                    height={204}
+                    loading="lazy"
+                    decoding="async"
+                    aria-hidden="true"
+                    className="hidden lg:block pointer-events-none select-none absolute top-14 right-4 xl:right-10 w-56 h-auto opacity-45 dark:opacity-25"
+                />
+                <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl space-y-16 relative z-10">
                     {/* A. Magazine Introduction */}
                     <div className="text-center max-w-3xl mx-auto">
                         <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 mb-5">
@@ -107,6 +128,8 @@ export default async function MagazineHomePage() {
                                     <img
                                         src={featuredIssue.coverImage}
                                         alt={featuredIssue.title}
+                                        loading="eager"
+                                        decoding="async"
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -116,17 +139,18 @@ export default async function MagazineHomePage() {
                                 )}
                             </div>
                             <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-between">
-                                <div>
-                                    <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold mb-4">
+                                <div className="flex flex-col justify-center">
+                                    <span className="inline-block w-fit px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold mb-4">
                                         പുതിയ പതിപ്പ് • വാല്യം {featuredIssue.volume} • ലക്കം {featuredIssue.issueNumber}
-                                        {featuredIssue.month ? ` (${featuredIssue.month} ${featuredIssue.year})` : ''}
+                                        {featuredIssue.month ? ` • ${featuredIssue.month} ${featuredIssue.year}` : ''}
                                     </span>
-                                    <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-4 leading-[1.35]">
+                                    <h2 className="magazine-article-heading font-bold text-slate-900 dark:text-white mb-4">
                                         {featuredIssue.title}
                                     </h2>
-                                    {featuredIssue.description && (
-                                        <p className="text-slate-600 dark:text-slate-400 leading-[1.85] mb-6">
-                                            {featuredIssue.description}
+                                    {featuredIssue.publishedAt && (
+                                        <p className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 mb-6">
+                                            <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                            <span>{new Date(featuredIssue.publishedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                                         </p>
                                     )}
                                 </div>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- Minimalist Islamic arch halo -->
+  <path d="M58 212V132C58 84 94 48 130 34C166 48 202 84 202 132V212" stroke-opacity="0.35" stroke-dasharray="4 6"/>
+  <!-- Scholar seated reading (editorial line-art) -->
+  <path d="M108 82C108 72 117 64 128 64C139 64 148 72 148 82" fill="#059669" fill-opacity="0.1"/>
+  <path d="M107 82H149C149 95 141 108 128 108C115 108 107 95 107 82Z"/>
+  <!-- Robe shoulders & torso -->
+  <path d="M98 158C98 130 112 114 128 114C144 114 158 130 158 158V176H98V158Z" fill="#059669" fill-opacity="0.06"/>
+  <!-- Folded legs silhouette -->
+  <path d="M78 198C88 184 108 178 128 178C148 178 168 184 178 198C182 204 176 212 164 212H92C80 212 74 204 78 198Z" fill="#059669" fill-opacity="0.08"/>
+  <!-- Traditional Rehal (book stand) -->
+  <path d="M150 212L176 174L198 174"/>
+  <path d="M196 212L170 174L148 174"/>
+  <!-- Open book on stand -->
+  <path d="M144 166C155 162 166 164 173 171C180 164 191 162 202 166V178C191 175 180 177 173 182C166 177 155 175 144 178V166Z" fill="#059669" fill-opacity="0.14"/>
+  <!-- Botanical leaf sprig -->
+  <path d="M52 212C54 192 64 176 76 166" stroke-opacity="0.65"/>
+  <path d="M62 192C56 188 53 182 54 176C60 177 65 182 65 189" fill="#059669" fill-opacity="0.12" stroke-opacity="0.65"/>
+  <path d="M68 179C73 174 79 172 84 174C82 179 77 183 70 183" fill="#059669" fill-opacity="0.12" stroke-opacity="0.65"/>
+  <!-- Ground baseline -->
+  <path d="M40 212H220" stroke-opacity="0.45"/>
+</svg>

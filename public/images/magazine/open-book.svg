@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 220" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- Open literary book pages -->
+  <path d="M36 168C68 156 108 156 140 174C172 156 212 156 244 168V92C212 80 172 82 140 100C108 82 68 80 36 92V168Z" fill="#059669" fill-opacity="0.06"/>
+  <path d="M140 100V174"/>
+  <!-- Cover edge -->
+  <path d="M26 176C64 162 108 164 140 182C172 164 216 162 254 176" stroke-opacity="0.55"/>
+  <!-- Subtle page text lines -->
+  <path d="M56 108C76 103 98 104 118 111" stroke-opacity="0.4"/>
+  <path d="M56 124C76 119 98 120 118 127" stroke-opacity="0.4"/>
+  <path d="M56 140C76 135 98 136 118 143" stroke-opacity="0.4"/>
+  <path d="M162 111C182 104 204 103 224 108" stroke-opacity="0.4"/>
+  <path d="M162 127C182 120 204 119 224 124" stroke-opacity="0.4"/>
+  <path d="M162 143C182 136 204 135 224 140" stroke-opacity="0.4"/>
+  <!-- Delicate feather quill pen rising from right page -->
+  <path d="M180 132C194 94 218 56 238 30"/>
+  <path d="M186 118C184 96 198 62 238 30C234 62 216 94 194 112" fill="#059669" fill-opacity="0.12"/>
+  <!-- Subtle botanical leaf flourish rising left -->
+  <path d="M98 78C92 60 80 46 66 36" stroke-opacity="0.55"/>
+  <path d="M84 58C76 57 70 52 68 46C74 45 81 48 84 54" fill="#059669" fill-opacity="0.14" stroke-opacity="0.6"/>
+  <path d="M92 66C98 58 106 54 113 55C110 62 102 67 94 67" fill="#059669" fill-opacity="0.14" stroke-opacity="0.6"/>
+  <!-- Tiny stars/flourishes -->
+  <circle cx="140" cy="48" r="2.5" fill="#059669" fill-opacity="0.4" stroke="none"/>
+  <circle cx="158" cy="60" r="1.8" fill="#059669" fill-opacity="0.3" stroke="none"/>
+  <circle cx="122" cy="62" r="1.8" fill="#059669" fill-opacity="0.3" stroke="none"/>
+</svg>

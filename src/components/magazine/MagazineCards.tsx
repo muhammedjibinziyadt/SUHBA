@@ -13,6 +13,8 @@ export function MagazineIssueCard({ issue }: { issue: PublicIssueItem }) {
                     <img
                         src={issue.coverImage}
                         alt={issue.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                 ) : (
@@ -27,14 +29,9 @@ export function MagazineIssueCard({ issue }: { issue: PublicIssueItem }) {
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
                 <div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 leading-[1.4] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 leading-[1.45] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                         {issue.title}
                     </h3>
-                    {issue.description && (
-                        <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-[1.8] mb-4">
-                            {issue.description}
-                        </p>
-                    )}
                 </div>
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-4 border-t border-slate-200/70 dark:border-slate-800/70">
                     <span className="inline-flex items-center gap-1.5">
@@ -65,6 +62,8 @@ export function MagazineArticleCard({ article }: { article: PublicArticleItem })
                         <img
                             src={article.coverImage}
                             alt={article.title}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                     </div>
@@ -94,7 +93,7 @@ export function MagazineArticleCard({ article }: { article: PublicArticleItem })
                     {article.excerpt && (
                         <p
                             dir={article.language === 'ar' ? 'rtl' : 'ltr'}
-                            className="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-[1.85]"
+                            className="magazine-card-desc text-slate-600 dark:text-slate-400 line-clamp-3"
                         >
                             {article.excerpt}
                         </p>
