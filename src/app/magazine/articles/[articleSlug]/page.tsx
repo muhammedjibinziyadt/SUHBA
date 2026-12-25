@@ -17,6 +17,11 @@ export async function generateMetadata({
     return {
         title: `${article.title} | SUHBA Magazine`,
         description: article.excerpt || `${article.title} — ${article.authorName}`,
+        openGraph: {
+            title: `${article.title} | SUHBA Magazine`,
+            description: article.excerpt || `${article.title} — ${article.authorName}`,
+            images: article.coverImage ? [{ url: article.coverImage, width: 1200, height: 675, alt: article.title }] : undefined,
+        },
     };
 }
 

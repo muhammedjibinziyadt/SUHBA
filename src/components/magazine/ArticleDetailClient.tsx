@@ -261,8 +261,16 @@ export default function ArticleDetailClient({
                 </header>
 
                 {article.coverImage && (
-                    <div className="rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 mb-10 max-h-[460px]">
-                        <img src={article.coverImage} alt={displayedTitle} className="w-full h-full object-cover" />
+                    <div className="rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 mb-10 aspect-[16/9] max-h-[480px] bg-slate-900">
+                        <img
+                            src={article.coverImage}
+                            alt={displayedTitle}
+                            width={1200}
+                            height={675}
+                            loading="eager"
+                            decoding="async"
+                            className="w-full h-full object-cover"
+                        />
                     </div>
                 )}
 

@@ -215,10 +215,14 @@ export default async function MagazineHomePage() {
                                 </div>
                             </div>
                             {featuredArticle.coverImage && (
-                                <div className="md:col-span-4 h-52 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                                <div className="md:col-span-4 aspect-[16/9] md:aspect-auto md:h-52 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900">
                                     <img
                                         src={featuredArticle.coverImage}
                                         alt={featuredArticle.title}
+                                        width={1200}
+                                        height={675}
+                                        loading="lazy"
+                                        decoding="async"
                                         className="w-full h-full object-cover"
                                     />
                                 </div>
